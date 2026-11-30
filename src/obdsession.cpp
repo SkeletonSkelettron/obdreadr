@@ -46,10 +46,8 @@ constexpr int kConnectTimeoutMs = 20000;
 constexpr int kMissesBeforeUnavailable = 6;  // NO DATA answers in a row for one sensor
 constexpr int kFailuresBeforeLost = 12;      // failed answers in a row for all sensors
 constexpr int kMaxLogLines = 500;
-constexpr int kMaxBatch = 6;               // PIDs per request, the OBD limit on CAN
 constexpr double kBatchDueRatio = 0.5;     // others join a request once half due
 constexpr int kBatchMissesBeforeSingle = 2;
-constexpr int kBatchFailuresBeforeOff = 3; // per stage: long answers, then single frames
 constexpr int kBatchTimeoutMs = 1000;      // answers normally take 100-200 ms
 constexpr int kReconnectDelayMs = 15000;        // between automatic reconnects
 constexpr qint64 kReconnectForMs = 15 * 60000;  // since the car last answered
@@ -777,9 +775,7 @@ void ObdSession::startTransport(const QString &name, TransportFactory factory, b
     m_protocol.clear();
     m_vin.clear();
     m_supported.clear();
-    m_batching = false;
-    m_batchSingleFrame = false;
-    m_batchFailures = 0;
+    m_batching.start(false);
     m_responseCount = false;
     m_fastUsed = false;
     m_paused = false;
@@ -972,7 +968,7 @@ void ObdSession::onOpened()
                 if (!isCurrent(generation) || !h.lines.contains(QStringLiteral("OK")))
                     return;
                 m_elm.setCanHeaderLength(headerChars);
-                m_batching = true;
+                m_batching.start(true);
                 // With headers each ECU's answer is told apart, so the number
                 // of answers to expect can be learned and sent with requests.
                 m_elm.send(QStringLiteral("01001"), [this, generation](const Elm327::Reply &probe) {
@@ -1134,7 +1130,8 @@ void ObdSession::startPolling()
     m_milTimer.start();
     setState(Running);
     setStatus(tr("%n sensor(s) found", nullptr, m_sensors->size() - 1));
-    appendLog(m_batching ? tr("Polling started, up to %1 sensors per request").arg(kMaxBatch) : tr("Polling started"));
+    appendLog(m_batching.on() ? tr("Polling started, up to %1 sensors per request").arg(m_batching.maxPids())
+                             : tr("Polling started"));
     pollNext();
     pollCheckEngine(); // the baseline for check engine alerts
 }
@@ -1188,7 +1185,7 @@ void ObdSession::pollNext()
         const int interval = pollIntervalMs(e);
         const qint64 waited = nowMs - e.lastPollMs;
         const double ratio = double(waited) / interval;
-        if (m_batching && ratio >= kBatchDueRatio && canBatch(e))
+        if (m_batching.on() && ratio >= kBatchDueRatio && canBatch(e))
             due.append({ratio, row});
         if (ratio >= bestRatio) {
             best = row;
@@ -1201,19 +1198,20 @@ void ObdSession::pollNext()
         m_idleTimer.start(int(std::max<qint64>(nextDueMs, 20)));
         return;
     }
-    if (m_batching && canBatch(m_sensors->entry(best))) {
+    if (m_batching.on() && canBatch(m_sensors->entry(best))) {
         // The most overdue sensor, and the others that are at least half due;
-        // after long answers failed, only as many as one CAN frame carries.
+        // after long answers failed, only as many as one CAN frame carries,
+        // and after that as few PIDs as worked (see obd::Batching).
         std::sort(due.begin(), due.end(), [](const auto &a, const auto &b) { return a.first > b.first; });
         QList<int> rows = {best};
         QList<int> lengths = {m_sensors->entry(best).dataLength};
         for (const auto &[ratio, row] : std::as_const(due)) {
-            if (rows.size() >= kMaxBatch)
+            if (rows.size() >= m_batching.maxPids())
                 break;
             if (row == best)
                 continue;
             const int length = m_sensors->entry(row).dataLength;
-            if (m_batchSingleFrame && elm::mode01AnswerBytes(lengths + QList<int>{length}) > elm::kSingleFrameBytes)
+            if (m_batching.singleFrame() && elm::mode01AnswerBytes(lengths + QList<int>{length}) > elm::kSingleFrameBytes)
                 continue;
             rows << row;
             lengths << length;
@@ -1243,7 +1241,7 @@ void ObdSession::pollBatch(const QList<int> &rows)
     }
     // How the adapter counts the frames of a longer answer is not known,
     // so the count goes only with answers of one frame per ECU.
-    if (m_batchSingleFrame)
+    if (m_batching.singleFrame())
         command += responseCount(responders);
     const quint64 generation = m_generation;
     m_polling = true;
@@ -1288,22 +1286,27 @@ void ObdSession::handleBatchReply(const QList<int> &rows, const Elm327::Reply &r
     if (missing.size() == rows.size()) {
         // Nothing usable: the car or the adapter may not take several PIDs
         // at once, or the adapter may fail answers longer than one CAN
-        // frame, so those are tried next. The sensors themselves are not
+        // frame or requests for more than a few PIDs, so shorter and then
+        // smaller ones are tried next. The sensors themselves are not
         // blamed; they are read singly later.
-        if (++m_batchFailures >= kBatchFailuresBeforeOff) {
-            m_batchFailures = 0;
-            if (!m_batchSingleFrame) {
-                m_batchSingleFrame = true;
-                appendLog(tr("Long requests for several sensors failed; trying shorter ones"));
-            } else {
-                m_batching = false;
-                appendLog(tr("Requests for several sensors failed; reading one sensor at a time"));
-            }
+        switch (m_batching.failed(int(rows.size()))) {
+        case obd::Batching::Step::SingleFrame:
+            appendLog(tr("Long requests for several sensors failed; trying shorter ones"));
+            break;
+        case obd::Batching::Step::FewerPids:
+            appendLog(tr("Requests for more sensors at once failed; now at most %1 per request")
+                          .arg(m_batching.maxPids()));
+            break;
+        case obd::Batching::Step::Off:
+            appendLog(tr("Requests for several sensors failed; reading one sensor at a time"));
+            break;
+        case obd::Batching::Step::None:
+            break;
         }
         countFailure(reply.error);
         return;
     }
-    m_batchFailures = 0;
+    m_batching.answered(int(rows.size()));
     for (int row : std::as_const(missing)) {
         SensorModel::Entry &e = m_sensors->entry(row);
         if (++e.batchMisses == kBatchMissesBeforeSingle)
@@ -1350,7 +1353,7 @@ void ObdSession::handlePollReply(int row, const Elm327::Reply &reply)
         value = obd::decode(quint8(e.pid), *payload);
         // Its length, to find it in answers to several PIDs at once, and
         // how many ECUs answer it, learned from a request without a count.
-        if (value && m_batching)
+        if (value && m_batching.on())
             e.dataLength = int(payload->size());
         if (value && m_canHeaderChars > 0 && e.responders == 0)
             e.responders = elm::mode01Responders(reply.lines, quint8(e.pid));

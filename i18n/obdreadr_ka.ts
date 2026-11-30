@@ -1671,6 +1671,10 @@ Switch the engine off and leave the ignition on.</source>
         <translation>რამდენიმე სენსორის გრძელი მოთხოვნა ვერ მოხერხდა; ვცდი უფრო მოკლეს</translation>
     </message>
     <message>
+        <source>Requests for more sensors at once failed; now at most %1 per request</source>
+        <translation>მეტი სენსორის ერთად მოთხოვნა ვერ მოხერხდა; ახლა ერთ მოთხოვნაში %1 სენსორამდე</translation>
+    </message>
+    <message>
         <source>Requests for several sensors failed; reading one sensor at a time</source>
         <translation>რამდენიმე სენსორის ერთად მოთხოვნა ვერ მოხერხდა; ვკითხულობ თითო-თითოდ</translation>
     </message>

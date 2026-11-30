@@ -72,7 +72,13 @@ from a real car yet. Things most likely to need a fix once tried:
   off when the adapter goes quiet (see Response count below). Not yet known
   which request it was; the Log keeps "trying shorter ones" / "response
   counts" and the timeouts. The demo car went from ~24 to ~95 readings/s
-  with batches.
+  with batches. The 30 Nov recording (v0.5.3, cold start, 44 minutes)
+  shows the counts work: about 53 ms per request, ~16 readings/s, no hang.
+  The adapter answered two PIDs in one request but nothing at all to three
+  (2.5 s lost each); every working pair used to clear the failure count,
+  so for three minutes the triples kept failing and most fast sensors went
+  unread. `obd::Batching` now keeps those apart and settles on pairs; not
+  yet tried on the car.
 - **Fuel estimates** (`src/fuel.cpp`): the MAF and speed-density ones ignore
   deceleration fuel cut-off, so they read a little high; the correction
   setting is there for that. Speed-density assumes 85 % volumetric efficiency.
@@ -103,6 +109,7 @@ QML (qml/): Main → ConnectPage → DashboardPage (5 tabs) → DiagnosticsPage,
 | `src/obd/elmparser.*` | ELM327 text: lines, errors, payloads, support masks, ISO-TP messages, CAN headers, multi-PID answers, VIN |
 | `src/obd/dtc.*` | Fault codes (modes 03/07/0A) and their descriptions |
 | `src/obd/monitors.*` | Readiness (PID 01) and mode 06 test results |
+| `src/obd/batching.*` | How many PIDs go in one request, learned from the adapter's failures |
 | `src/obd/simecu.*` | Simulated adapter + car (engine 7E8, transmission 7E9), headers on or off, multi-PID, response counts: demo mode and the tests |
 | `src/transport/*` | Byte pipes; Bluetooth ones only built when Qt Bluetooth exists |
 | `src/elm327.*` | Command queue with timeouts; after a timeout it drains the late answer; strips CAN headers once set |
@@ -141,11 +148,14 @@ Things worth knowing before changing them:
   most overdue sensor goes out with up to five others at least half due
   (`01 0C 0D 10 ...`), split by `elm::mode01Values`, which drops any message
   that does not split exactly. A sensor missing twice from combined answers
-  is read on its own. Three combined requests with nothing usable limit
-  them to PIDs whose answer fits in one CAN frame (`elm::mode01AnswerBytes`
-  at most 7: usually two or three PIDs, no ISO-TP flow control), and three
-  more turn combining off for the connection. Combined requests time out
-  after 1 s. Misses there never make a sensor unavailable.
+  is read on its own. The fallback is `obd::Batching` (`src/obd/batching.*`):
+  three combined requests with nothing usable limit them to PIDs whose
+  answer fits in one CAN frame (`elm::mode01AnswerBytes` at most 7: usually
+  two or three PIDs, no ISO-TP flow control); three more cap the PIDs per
+  request at one less than the fewest that failed, down to one at a time
+  for the rest of the connection. A usable answer clears only the failures
+  of requests for as many PIDs or fewer. Combined requests time out after
+  1 s. Misses there never make a sensor unavailable.
 - **Response count.** After `ATH1` the session sends `01001`; when
   `elm::takesResponseCount` sees exactly one answer, single requests and
   single-frame batches end with a hex digit: the number of ECUs that

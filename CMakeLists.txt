@@ -24,6 +24,7 @@ qt_add_executable(obdreadr
     src/obd/simecu.h src/obd/simecu.cpp
     src/obd/dtc.h src/obd/dtc.cpp
     src/obd/monitors.h src/obd/monitors.cpp
+    src/obd/batching.h src/obd/batching.cpp
     src/transport/transport.h
     src/transport/tcptransport.h src/transport/tcptransport.cpp
     src/transport/simtransport.h src/transport/simtransport.cpp
@@ -136,6 +137,7 @@ if(NOT ANDROID)
             src/obd/simecu.cpp
             src/obd/dtc.cpp
             src/obd/monitors.cpp
+            src/obd/batching.cpp
             src/recorder.cpp
             src/sensorseries.cpp
             src/health.cpp

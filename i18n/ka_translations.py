@@ -481,6 +481,7 @@ T = {
     "Polling started": "კითხვა დაიწყო",
     "Requests for several sensors failed; reading one sensor at a time": "რამდენიმე სენსორის ერთად მოთხოვნა ვერ მოხერხდა; ვკითხულობ თითო-თითოდ",
     "Long requests for several sensors failed; trying shorter ones": "რამდენიმე სენსორის გრძელი მოთხოვნა ვერ მოხერხდა; ვცდი უფრო მოკლეს",
+    "Requests for more sensors at once failed; now at most %1 per request": "მეტი სენსორის ერთად მოთხოვნა ვერ მოხერხდა; ახლა ერთ მოთხოვნაში %1 სენსორამდე",
     "The adapter takes response counts: requests end sooner": "ადაპტერი იღებს პასუხების რაოდენობას: მოთხოვნები უფრო მალე სრულდება",
     "The adapter does not take response counts": "ადაპტერი პასუხების რაოდენობას არ იღებს",
     "Faster requests": "უფრო სწრაფი მოთხოვნები",

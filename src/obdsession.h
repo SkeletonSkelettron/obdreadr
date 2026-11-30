@@ -6,6 +6,7 @@
 #include "customsensors.h"
 #include "elm327.h"
 #include "fuelmeter.h"
+#include "obd/batching.h"
 #include "recorder.h"
 #include "sensormodel.h"
 
@@ -409,9 +410,7 @@ private:
 
     bool m_paused = false;
     bool m_polling = false;
-    bool m_batching = false; // CAN with headers on: several PIDs per request
-    bool m_batchSingleFrame = false; // only as many PIDs as answer in one CAN frame
-    int m_batchFailures = 0;
+    obd::Batching m_batching; // CAN with headers on: several PIDs per request
     bool m_responseCount = false; // the adapter takes "010C1" (see elm::takesResponseCount)
     int m_failStreak = 0;
     int m_samples = 0;

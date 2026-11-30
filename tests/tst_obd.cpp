@@ -2,6 +2,7 @@
 #include "alerts.h"
 #include "battery.h"
 #include "customsensors.h"
+#include "obd/batching.h"
 #include "obd/dtc.h"
 #include "obd/elmparser.h"
 #include "obd/pids.h"
@@ -759,6 +760,64 @@ private slots:
         const QHash<quint8, QByteArray> values =
             elm::mode01Values(elm::stripCanHeaders(frames, 3), {{0x0C, 2}, {0x0D, 1}});
         QCOMPARE(values.size(), 2);
+    }
+
+    void learnsHowManyPidsGoInOneRequest()
+    {
+        using Step = obd::Batching::Step;
+        obd::Batching b;
+        b.start(false);
+        QVERIFY(!b.on());
+        QCOMPARE(b.failed(2), Step::None);
+
+        // The owner's adapter on 30 Nov 2026: long requests get no answer,
+        // pairs answer, triples in one frame never do. The pairs' answers
+        // must not hide the triples' failures.
+        b.start(true);
+        QVERIFY(b.on() && !b.singleFrame());
+        QCOMPARE(b.maxPids(), obd::Batching::kMaxPids);
+        QCOMPARE(b.failed(6), Step::None);
+        b.answered(2);
+        QCOMPARE(b.failed(5), Step::None);
+        b.answered(2);
+        QCOMPARE(b.failed(6), Step::SingleFrame);
+        QVERIFY(b.singleFrame());
+        QCOMPARE(b.maxPids(), obd::Batching::kMaxPids);
+        QCOMPARE(b.failed(3), Step::None);
+        b.answered(2);
+        QCOMPARE(b.failed(3), Step::None);
+        b.answered(2);
+        b.answered(2);
+        QCOMPARE(b.failed(3), Step::FewerPids);
+        QCOMPARE(b.maxPids(), 2);
+        QVERIFY(b.on());
+
+        // A rare failure among working pairs is forgiven by the next answer.
+        for (int i = 0; i < 10; ++i) {
+            QCOMPARE(b.failed(2), Step::None);
+            b.answered(2);
+        }
+        QVERIFY(b.on());
+        // Three in a row turn combining off.
+        QCOMPARE(b.failed(2), Step::None);
+        QCOMPARE(b.failed(2), Step::None);
+        QCOMPARE(b.failed(2), Step::Off);
+        QVERIFY(!b.on());
+        QCOMPARE(b.maxPids(), 1);
+
+        // An answer as large as the failed requests does clear them.
+        b.start(true);
+        QCOMPARE(b.failed(6), Step::None);
+        QCOMPARE(b.failed(6), Step::None);
+        b.answered(6);
+        QCOMPARE(b.failed(6), Step::None);
+        QCOMPARE(b.failed(6), Step::None);
+        QCOMPARE(b.failed(6), Step::SingleFrame);
+        // Triples failing, then a pair failing too: no smaller size is left.
+        QCOMPARE(b.failed(3), Step::None);
+        QCOMPARE(b.failed(2), Step::None);
+        QCOMPARE(b.failed(3), Step::Off);
+        QVERIFY(!b.on());
     }
 
     void readsSimulatedFreezeFrame()
