@@ -3,12 +3,16 @@
 #include <QList>
 #include <QString>
 
+#include <utility>
+
 // Warnings while driving: an overheating engine, an alternator that stopped
 // charging or overcharges, a battery being drained, the check engine light
 // coming on, an engine speed limit and low fuel. Cars with smart charging
 // rest the alternator for many minutes (the battery alone gives 11.8-12.3 V)
 // and charge mostly while coasting, so "not charging" means no charging
-// voltage at all for 15 minutes of running. Fed every reading; each alert fires once, clears when
+// voltage at all for 15 minutes of running. The fuel level sloshes several
+// percent either way while driving, so low fuel goes by the average of the
+// last minute. Fed every reading; each alert fires once, clears when
 // the value is back well inside its limit (hysteresis) and may fire again
 // only after a cooldown.
 namespace alerts {
@@ -50,6 +54,7 @@ public:
     static constexpr double kOverchargeClear = 15.0;
     static constexpr double kOverchargeSeconds = 10;
     static constexpr double kFuelLow = 10;
+    static constexpr double kFuelSeconds = 60; // averaged over this long
     static constexpr double kCooldown = 300;
     static constexpr double kRpmCooldown = 30;
 
@@ -76,6 +81,8 @@ private:
     Trigger m_overcharging;
     Trigger m_rpmTrigger;
     bool m_fuelFired = false;
+    double m_fuelFirst = -1;                  // the first fuel reading
+    QList<std::pair<double, double>> m_fuel;  // (t, level) of the last kFuelSeconds
     bool m_milKnown = false;
     bool m_milOn = false;
     int m_codeCount = 0;

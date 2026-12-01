@@ -1112,12 +1112,20 @@ private slots:
         QVERIFY(monitor.addReading(0x0C, 10, 4100).isEmpty()); // cooldown
         QCOMPARE(monitor.addReading(0x0C, 40, 4100).size(), 1);
 
-        QVERIFY(monitor.addReading(0x2F, 0, 12).isEmpty());
-        QCOMPARE(monitor.addReading(0x2F, 1, 9).size(), 1);
-        QVERIFY(monitor.addReading(0x2F, 2, 8).isEmpty()); // once per connection
+        // The level sloshes (1 Dec 2026: 8.6-22 % around 16 %): low readings
+        // among normal ones are no alert, a minute's average below the
+        // limit is, once per connection.
+        QVERIFY(monitor.addReading(0x2F, 0, 16).isEmpty());
+        for (int t = 10; t <= 180; t += 10)
+            QVERIFY(monitor.addReading(0x2F, t, t % 30 == 0 ? 8.6 : 16).isEmpty());
         monitor.reset();
         QCOMPARE(monitor.rpmLimit(), 4000.0); // the limit is a setting, kept
-        QCOMPARE(monitor.addReading(0x2F, 3, 9).size(), 1);
+        QVERIFY(monitor.addReading(0x2F, 0, 9).isEmpty());
+        QVERIFY(monitor.addReading(0x2F, 30, 9).isEmpty()); // not a minute yet
+        const QList<alerts::Alert> low = monitor.addReading(0x2F, 60, 9);
+        QCOMPARE(low.size(), 1);
+        QCOMPARE(low.first().key, QStringLiteral("fuel"));
+        QVERIFY(monitor.addReading(0x2F, 70, 8).isEmpty()); // once per connection
     }
 
     void simulatorEchoesUntilTurnedOff()

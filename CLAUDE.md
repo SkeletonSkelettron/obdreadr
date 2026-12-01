@@ -242,7 +242,8 @@ Things worth knowing before changing them:
   `pollBatteryStep`, which reads `ATRV` and `010C` in turn and still records
   the values. A dropped connection ends it.
 - **Alerts.** `recordValue` feeds every reading to `alerts::Monitor`
-  (`src/alerts.*`: thresholds, hysteresis, cooldowns), and `pollCheckEngine`
+  (`src/alerts.*`: thresholds, hysteresis, cooldowns; low fuel by the
+  average of the last minute, since the level sloshes), and `pollCheckEngine`
   sends `0101` every 60 s for the check engine light. `deliver()` logs each
   alert, emits `alertRaised` (Main.qml's banner) and calls
   `background::alert` (Android notification on the high-importance "alerts"

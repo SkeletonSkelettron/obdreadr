@@ -69,12 +69,24 @@ QList<Alert> Monitor::addReading(int pid, double t, double value)
             m_coolant.active = false;
         }
         break;
-    case kFuelLevelPid:
-        if (value < kFuelLow && !m_fuelFired) {
+    case kFuelLevelPid: {
+        // Single readings swing from 9 to 22 % around 16 % in the tank, so
+        // the alert waits for a minute of readings and goes by their average.
+        if (m_fuelFirst < 0)
+            m_fuelFirst = t;
+        m_fuel.append({t, value});
+        while (m_fuel.first().first <= t - kFuelSeconds)
+            m_fuel.removeFirst();
+        double sum = 0;
+        for (const auto &reading : std::as_const(m_fuel))
+            sum += reading.second;
+        const double level = sum / double(m_fuel.size());
+        if (!m_fuelFired && t - m_fuelFirst >= kFuelSeconds && level < kFuelLow) {
             m_fuelFired = true;
-            out << Alert{QStringLiteral("fuel"), QCoreApplication::translate("Alerts", "Low fuel"), QCoreApplication::translate("Alerts", "%1 % left in the tank.").arg(num(value, 0))};
+            out << Alert{QStringLiteral("fuel"), QCoreApplication::translate("Alerts", "Low fuel"), QCoreApplication::translate("Alerts", "%1 % left in the tank.").arg(num(level, 0))};
         }
         break;
+    }
     case kModuleVoltagePid:
         m_moduleVoltage = true;
         voltage(out, t, value);
