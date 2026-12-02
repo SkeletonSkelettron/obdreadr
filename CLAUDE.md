@@ -24,8 +24,9 @@ recording viewer, custom sensors, 0–100 timer and HUD, car Bluetooth
 reminder, Settings page, Georgian), v0.5.1 (smart charging in the
 charging check and alert), v0.5.2 (shorter combined requests, response
 counts), v0.5.3 (Faster requests setting that turns itself off, unplug
-hint for a silent adapter) and v0.5.4 (combined requests settle on as
-many PIDs as the adapter answers). Every push to
+hint for a silent adapter), v0.5.4 (combined requests settle on as
+many PIDs as the adapter answers) and v0.5.5 (low fuel alert by a
+minute's average). Every push to
 `master` also refreshes the rolling "continuous" pre-release, which the owner
 installs on the phone from
 `https://github.com/SkeletonSkelettron/obdreadr/releases/download/continuous/obdreadr-arm64-v8a.apk`.
@@ -78,8 +79,10 @@ from a real car yet. Things most likely to need a fix once tried:
   The adapter answered two PIDs in one request but nothing at all to three
   (2.5 s lost each); every working pair used to clear the failure count,
   so for three minutes the triples kept failing and most fast sensors went
-  unread. `obd::Batching` now keeps those apart and settles on pairs; not
-  yet tried on the car.
+  unread. `obd::Batching` now keeps those apart and settles on pairs: on
+  1 Dec (v0.5.4, 54 minutes) it got there after ~15 s of failed long and
+  triple requests, then read pairs at ~40 ms each, 36 readings/s, with no
+  pause over 1.5 s.
 - **Fuel estimates** (`src/fuel.cpp`): the MAF and speed-density ones ignore
   deceleration fuel cut-off, so they read a little high; the correction
   setting is there for that. Speed-density assumes 85 % volumetric efficiency.
