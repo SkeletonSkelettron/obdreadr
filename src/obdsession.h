@@ -67,6 +67,7 @@ class ObdSession : public QObject
     Q_PROPERTY(QVariantList readiness READ readiness NOTIFY dtcChanged)
     Q_PROPERTY(QVariantMap freezeFrame READ freezeFrame NOTIFY dtcChanged)
     Q_PROPERTY(QVariantMap batteryTest READ batteryTest NOTIFY batteryTestChanged)
+    Q_PROPERTY(QVariantList batteryHistory READ batteryHistory NOTIFY batteryHistoryChanged)
     Q_PROPERTY(QVariantList customSensors READ customSensors NOTIFY customSensorsChanged)
     Q_PROPERTY(QVariantList focusPids READ focusPids WRITE setFocusPids NOTIFY focusPidsChanged)
     Q_PROPERTY(bool accelActive READ accelActive WRITE setAccelActive NOTIFY accelChanged)
@@ -244,6 +245,15 @@ public:
     QVariantMap batteryTest() const { return m_batteryResult; }
     Q_INVOKABLE void startBatteryTest();
     Q_INVOKABLE void cancelBatteryTest();
+    // Every start is measured without pressing anything: while connected
+    // with the engine off, the same test runs ("auto": true in batteryTest),
+    // waits for the start as long as it takes and is kept in the history
+    // (`battery/history`, newest first, 100 at most), with the manual tests.
+    // batteryHistory is [{date, rest, crank, charge, restVerdict,
+    // crankVerdict, chargeVerdict, temperature ("cold", "warm", ""), auto,
+    // restValue, crankValue, time}].
+    QVariantList batteryHistory() const;
+    Q_INVOKABLE void clearBatteryHistory();
 
     // Custom sensors (setting `custom/sensors`): [{name, unit, header,
     // command, formula, min, max}]. Changes apply on the next connection.
@@ -304,6 +314,7 @@ signals:
     void pinnedSeriesChanged();
     void dtcChanged();
     void batteryTestChanged();
+    void batteryHistoryChanged();
     void customSensorsChanged();
     void focusPidsChanged();
     void accelChanged();
@@ -361,6 +372,10 @@ private:
     void pollCheckEngine();
     int rowOfPid(int pid) const;
     void pollBatteryStep();
+    void startAutoBatteryTest();
+    // The sensor's latest value, or `fallback` when it has none.
+    double latestValue(int pid, double fallback) const;
+    void saveBatteryRecord(const battery::Test &test, bool automatic);
     void updateBatteryTest(double t, const QString &message = QString());
     void updateScreenOn();
     void startRecording();
@@ -398,6 +413,12 @@ private:
     void redescribeCodes();
     QTimer m_milTimer; // polls the check engine light for alerts
     std::optional<battery::Test> m_battery;
+    bool m_batteryAuto = false;       // m_battery is the automatic test
+    bool m_batteryAutoHeld = false;   // cancelled: not again until the engine runs
+    int m_batteryStep = 0;            // the automatic test lets every third poll through
+    double m_batteryCoolant = battery::Record::kUnknownCoolant;
+    double m_batteryStartedAt = 0;    // session time the test began
+    QList<battery::Record> m_batteryHistory;
     bool m_batteryVoltsNext = true;
     double m_batteryVolts = -1;
     QVariantMap m_batteryResult;

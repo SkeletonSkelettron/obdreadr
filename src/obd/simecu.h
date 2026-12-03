@@ -24,7 +24,20 @@ public:
 
     static QString vin();
 
+    // Off until t seconds (rpm 0, 12.5 V), then the starter turns for 1 s
+    // (rpm ~200, 10.2 V) and the engine runs (14.3 V), idling a while before
+    // the drive. Without it the engine runs from the start at 14.1 V.
+    void setEngineStart(double t) { m_startAt = t; }
+
 private:
+    enum class Engine { Off, Cranking, Running };
+    Engine engine(double t) const;
+    // Seconds of running, for the drive model.
+    double running(double t) const;
+    double batteryVolts(double t) const;
+    double m_startAt = -1e9;
+    double m_now = 0; // of the command being answered
+
     QString atCommand(const QString &cmd);
     // An OBD request, with or without a last digit for the number of
     // answers to wait for ("010C1"), which `reply` then keeps to.

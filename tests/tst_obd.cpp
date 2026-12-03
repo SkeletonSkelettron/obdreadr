@@ -1173,6 +1173,89 @@ private slots:
         QCOMPARE(monitor.addReading(0x05, 400, 109).size(), 1);
     }
 
+    void measuresEveryStart()
+    {
+        // The automatic test waits as long as the engine is off.
+        battery::Test test(0, true);
+        for (int i = 0; i < 40; ++i)
+            test.addVolts(i * 0.5, 12.5);
+        test.addRpm(15, 0);
+        test.tick(600);
+        QCOMPARE(test.phase(), battery::Phase::Crank);
+        test.addVolts(600.2, 10.4);
+        test.addRpm(600.5, 180);
+        test.addVolts(600.7, 10.1);
+        test.addRpm(601.2, 800);
+        for (int i = 0; i < 24; ++i) // the charging voltage from 5 to 10 s after the start
+            test.addVolts(601.5 + i * 0.5, 14.3);
+        QCOMPARE(test.phase(), battery::Phase::Done);
+        QCOMPARE(test.rest(), 12.5);
+        QCOMPARE(test.cranking(), 10.1);
+        QCOMPARE(test.charging(), 14.3);
+
+        // The manual one still gives up after a minute.
+        battery::Test manual(0);
+        manual.tick(battery::Test::kRestSeconds + battery::Test::kGiveUpSeconds + 1);
+        QCOMPARE(manual.phase(), battery::Phase::Done);
+    }
+
+    void keepsBatteryHistory()
+    {
+        QList<battery::Record> history;
+        for (int i = 0; i < 105; ++i) {
+            battery::Record r;
+            r.time = QDateTime(QDate(2026, 12, 3), QTime(8, 0)).addDays(i);
+            r.rest = 12.4 + i * 0.001;
+            r.crank = i % 2 ? 10.2 : -1;
+            r.coolant = i % 3 ? 15 : battery::Record::kUnknownCoolant;
+            r.automatic = i % 2;
+            battery::addRecord(history, r);
+        }
+        QCOMPARE(history.size(), 100);                          // the newest 100
+        QCOMPARE(history.first().time.date(), QDate(2026, 12, 3).addDays(104));
+        const QList<battery::Record> back = battery::historyFromJson(battery::historyToJson(history));
+        QCOMPARE(back.size(), 100);
+        QCOMPARE(back.first().time, history.first().time);
+        QCOMPARE(back.first().rest, 12.5);                      // rounded to 0.01 V
+        QCOMPARE(back[1].crank, history[1].crank);
+        QCOMPARE(back[0].crank, -1.0);                          // not measured stays so
+        QCOMPARE(back[0].coldKnown(), history[0].coldKnown());
+        QCOMPARE(back[1].automatic, history[1].automatic);
+        QVERIFY(battery::historyFromJson(QStringLiteral("not json")).isEmpty());
+
+        // Weak: a cold start under 9.6 V, or resting under 12.2 V.
+        battery::Record cold;
+        cold.coolant = 5;
+        cold.rest = 12.5;
+        cold.crank = 9.4;
+        QVERIFY(battery::weak(cold));
+        battery::Record warm = cold;
+        warm.coolant = 85;
+        QVERIFY(!battery::weak(warm));                          // a warm start may dip more
+        warm.rest = 12.1;
+        QVERIFY(battery::weak(warm));
+        battery::Record restOnly;
+        restOnly.rest = 12.6;
+        QVERIFY(!battery::weak(restOnly));
+    }
+
+    void simulatorStartsTheEngine()
+    {
+        SimEcu ecu;
+        ecu.setEngineStart(12);
+        ask(ecu, QStringLiteral("ATE0"));
+        ask(ecu, QStringLiteral("ATS0"));
+        const auto rpm = [&](double t) { return *obd::decode(0x0C, *elm::mode01Payload(ask(ecu, QStringLiteral("010C"), t), 0x0C)); };
+        const auto volts = [&](double t) { return *elm::parseVoltage(ask(ecu, QStringLiteral("ATRV"), t)); };
+        QCOMPARE(rpm(5), 0.0);
+        QCOMPARE(volts(5), 12.5);
+        QVERIFY(rpm(12.5) > 100 && rpm(12.5) < 400);           // the starter
+        QCOMPARE(volts(12.5), 10.2);
+        QVERIFY(rpm(14) > 600);
+        QCOMPARE(volts(14), 14.3);
+        QCOMPARE(*obd::decode(0x0D, *elm::mode01Payload(ask(ecu, QStringLiteral("010D"), 14), 0x0D)), 0.0); // idling first
+    }
+
     void alertsOnCharging()
     {
         // Engine speed every 3 s, the voltage every 27 s, as on the owner's car.

@@ -50,8 +50,35 @@ QString SimEcu::vin()
     return QStringLiteral("OBDREADRSIM000001");
 }
 
+SimEcu::Engine SimEcu::engine(double t) const
+{
+    if (t < m_startAt)
+        return Engine::Off;
+    if (t < m_startAt + 1)
+        return Engine::Cranking;
+    return Engine::Running;
+}
+
+double SimEcu::running(double t) const
+{
+    return m_startAt > -1e8 ? std::max(0.0, t - m_startAt - 1) : t;
+}
+
+double SimEcu::batteryVolts(double t) const
+{
+    if (m_startAt < -1e8)
+        return 14.1;
+    switch (engine(t)) {
+    case Engine::Off: return 12.5;
+    case Engine::Cranking: return 10.2;
+    case Engine::Running: break;
+    }
+    return 14.3;
+}
+
 QByteArray SimEcu::handle(const QByteArray &command, double t)
 {
+    m_now = t;
     const QString cmd = QString::fromLatin1(command).simplified().remove(QLatin1Char(' ')).toUpper();
     QString reply;
     if (cmd.isEmpty())
@@ -99,7 +126,7 @@ QString SimEcu::atCommand(const QString &cmd)
         return QStringLiteral("OK");
     }
     if (cmd == QLatin1String("RV"))
-        return QStringLiteral("14.1V");
+        return QStringLiteral("%1V").arg(batteryVolts(m_now), 0, 'f', 1);
     if (cmd == QLatin1String("DPN"))
         return QStringLiteral("A6");
     if (cmd == QLatin1String("DP"))
@@ -389,12 +416,21 @@ QString SimEcu::codesAnswer(quint8 service, const QList<quint16> &codes) const
     return canAnswer(payload);
 }
 
-std::optional<QByteArray> SimEcu::pidData(quint8 pid, double t) const
+std::optional<QByteArray> SimEcu::pidData(quint8 pid, double absolute) const
 {
-    const double speed = std::max(0.0, 55 + 45 * std::sin(t / 23.0) + 8 * std::sin(t / 3.7));
-    const double rpm = speed < 3 ? 780 + 20 * std::sin(t * 2) : 900 + speed * 28 + 250 * std::sin(t / 1.9);
-    const double throttle = std::clamp(12 + 30 * (0.5 + 0.5 * std::sin(t / 5.0)), 0.0, 100.0);
-    const double load = std::clamp(throttle * 1.4 + 10, 0.0, 100.0);
+    // With an engine start, the drive model runs on the time since then:
+    // idling for 15 s, then pulling away gently.
+    const Engine state = engine(absolute);
+    const double t = running(absolute);
+    const double pullAway = m_startAt > -1e8 ? std::clamp((t - 15) / 10, 0.0, 1.0) : 1.0;
+    const bool on = state == Engine::Running;
+    const double speed = on ? pullAway * std::max(0.0, 55 + 45 * std::sin(t / 23.0) + 8 * std::sin(t / 3.7)) : 0;
+    const double rpm = state == Engine::Off      ? 0
+                       : state == Engine::Cranking ? 200 + 20 * std::sin(absolute * 9)
+                       : speed < 3                 ? 780 + 20 * std::sin(t * 2)
+                                                   : 900 + speed * 28 + 250 * std::sin(t / 1.9);
+    const double throttle = on ? std::clamp(12 + 30 * pullAway * (0.5 + 0.5 * std::sin(t / 5.0)), 0.0, 100.0) : 0;
+    const double load = on ? std::clamp(throttle * 1.4 + 10, 0.0, 100.0) : 0;
     const double coolant = std::min(90.0, 25 + t * 0.6) + std::sin(t / 7);
     const double maf = rpm * load / 10000.0; // a 1.6 litre engine: 3–4 g/s at idle
 
@@ -408,7 +444,7 @@ std::optional<QByteArray> SimEcu::pidData(quint8 pid, double t) const
     // A small vacuum leak: leaner at idle than when driving.
     case 0x06: return bytes({u8((3 * std::sin(t * 1.3) + (speed < 3 ? 6 : 0) + 100) * 128 / 100)});
     case 0x07: return bytes({u8((9.4 + 100) * 128 / 100)});
-    case 0x0B: return bytes({u8(30 + load * 0.7)});
+    case 0x0B: return bytes({u8(on ? 30 + load * 0.7 : 101)}); // engine off: the air pressure
     case 0x0C: return u16(rpm * 4);
     case 0x0D: return bytes({u8(speed)});
     case 0x0E: return bytes({u8((30 - load * 0.25 + 2 * std::sin(t / 6) + 64) * 2)});
@@ -422,7 +458,7 @@ std::optional<QByteArray> SimEcu::pidData(quint8 pid, double t) const
     case 0x21: return u16(0);
     case 0x2F: return bytes({u8((63 - t * 0.01) * 255 / 100)});
     case 0x33: return bytes({101});
-    case 0x42: return u16((14.1 + 0.1 * std::sin(t)) * 1000);
+    case 0x42: return u16((batteryVolts(absolute) + 0.1 * std::sin(t)) * 1000);
     case 0x46: return bytes({u8(18 + 40)});
     case 0x49: return bytes({u8(throttle * 0.9 * 255 / 100)});
     case 0x5C: return bytes({u8(std::min(95.0, 22 + t * 0.45) + 40)});

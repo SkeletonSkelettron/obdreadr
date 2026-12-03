@@ -11,6 +11,9 @@ SimTransport::SimTransport(QObject *parent)
 void SimTransport::open()
 {
     m_clock.start();
+    // The demo car starts its engine a little after connecting, so the
+    // battery check at every start has something to measure.
+    m_ecu.setEngineStart(12);
     QTimer::singleShot(400, this, [this] {
         m_open = true;
         emit opened();

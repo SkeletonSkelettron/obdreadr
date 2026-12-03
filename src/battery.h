@@ -1,5 +1,9 @@
 #pragma once
 
+#include <QDateTime>
+#include <QList>
+#include <QString>
+
 #include <vector>
 
 // A battery test around starting the engine: the resting voltage with the
@@ -26,7 +30,9 @@ public:
     static constexpr double kChargeTo = 10;       // ...up to this, which ends the test
     static constexpr double kGiveUpSeconds = 60;  // no start within this ends it too
 
-    explicit Test(double startTime);
+    // `waitForStart`: the automatic test at every start, which waits for
+    // the engine as long as it is off instead of giving up after a minute.
+    explicit Test(double startTime, bool waitForStart = false);
 
     void addVolts(double t, double volts);
     void addRpm(double t, double rpm);
@@ -49,6 +55,7 @@ public:
 
 private:
     double m_start;
+    bool m_waitForStart;
     Phase m_phase = Phase::Resting;
     std::vector<double> m_rest;
     std::vector<double> m_charge;
@@ -56,5 +63,31 @@ private:
     double m_startedAt = -1;
     bool m_wasRunning = false;
 };
+
+// One measured start (or a resting voltage alone, when the engine was not
+// started while connected), kept in the history `battery/history`.
+struct Record {
+    QDateTime time;
+    double rest = -1;      // volts, -1 when not measured
+    double crank = -1;
+    double charge = -1;
+    double coolant = kUnknownCoolant; // °C when the test began
+    bool automatic = false;
+
+    static constexpr double kUnknownCoolant = -1000;
+    static constexpr double kColdBelow = 40; // a start below this coolant counts as cold
+
+    bool coldKnown() const { return coolant > kUnknownCoolant; }
+    bool cold() const { return coldKnown() && coolant < kColdBelow; }
+};
+
+// Newest first, at most `max` entries.
+void addRecord(QList<Record> &history, const Record &record, int max = 100);
+QString historyToJson(const QList<Record> &history);
+QList<Record> historyFromJson(const QString &json);
+
+// The battery needs testing: a cold start cranked below 9.6 V, or it
+// rested below 12.2 V before the start.
+bool weak(const Record &record);
 
 } // namespace battery

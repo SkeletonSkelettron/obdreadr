@@ -20,7 +20,7 @@ cranked down to 8 V cold. The first start on the new one, engine warm, gave
 are on the work PC (Documents/ddd); ask the owner to copy them if a
 design needs real data.
 
-## 1. Battery check at every start
+## 1. Battery check at every start — done
 
 Every start becomes a battery test without pressing anything, kept as a
 history, so a weakening battery shows before it fails.

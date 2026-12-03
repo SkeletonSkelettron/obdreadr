@@ -97,6 +97,7 @@ ObdSession::ObdSession(QObject *parent)
     m_fastRequests = settings.value(QStringLiteral("connect/fast"), true).toBool();
     m_keepScreenOn = settings.value(QStringLiteral("view/keepScreenOn"), true).toBool();
     m_alertsEnabled = settings.value(QStringLiteral("alerts/enabled"), true).toBool();
+    m_batteryHistory = battery::historyFromJson(settings.value(QStringLiteral("battery/history")).toString());
     m_alertRpm = settings.value(QStringLiteral("alerts/rpm"), 0).toInt();
     m_alerts.setRpmLimit(m_alertRpm);
     m_carMake = settings.value(QStringLiteral("car/make")).toString();
@@ -771,6 +772,11 @@ int ObdSession::rowOfPid(int pid) const
 
 void ObdSession::startBatteryTest()
 {
+    if (m_battery && m_batteryAuto) {
+        // The automatic test gives way to the one the user asked for.
+        m_battery.reset();
+        m_batteryAuto = false;
+    }
     if (m_state != Running) {
         updateBatteryTest(0, tr("Connect to the car first."));
         return;
@@ -787,20 +793,52 @@ void ObdSession::startBatteryTest()
         return;
     }
     m_battery.emplace(now);
+    m_batteryAuto = false;
     m_batteryVoltsNext = true;
     m_batteryVolts = -1;
+    m_batteryCoolant = latestValue(0x05, battery::Record::kUnknownCoolant);
+    m_batteryStartedAt = now;
     appendLog(tr("Battery test started"));
     updateBatteryTest(now);
     pollNext();
+}
+
+void ObdSession::startAutoBatteryTest()
+{
+    // While connected with the engine off: measure the next start.
+    if (m_battery || m_batteryAutoHeld || m_state != Running || rowOfPid(-1) < 0)
+        return;
+    const double now = m_clock.elapsed() / 1000.0;
+    m_battery.emplace(now, true);
+    m_batteryAuto = true;
+    m_batteryStep = 0;
+    m_batteryVoltsNext = true;
+    m_batteryVolts = -1;
+    m_batteryCoolant = latestValue(0x05, battery::Record::kUnknownCoolant);
+    m_batteryStartedAt = now;
+    appendLog(tr("Engine off: the next start will be measured"));
+    updateBatteryTest(now);
 }
 
 void ObdSession::cancelBatteryTest()
 {
     if (!m_battery)
         return;
+    if (m_batteryAuto)
+        m_batteryAutoHeld = true;
     m_battery.reset();
+    m_batteryAuto = false;
     updateBatteryTest(0, tr("Cancelled."));
     pollNext();
+}
+
+double ObdSession::latestValue(int pid, double fallback) const
+{
+    const int row = rowOfPid(pid);
+    if (row < 0)
+        return fallback;
+    const SensorSeries *series = m_sensors->entry(row).series;
+    return series->hasValue() ? series->value() : fallback;
 }
 
 void ObdSession::pollBatteryStep()
@@ -870,6 +908,7 @@ void ObdSession::updateBatteryTest(double t, const QString &message)
     static const char *kPhases[] = {"resting", "crank", "running", "done"};
     QVariantMap map{
         {QStringLiteral("phase"), QString::fromLatin1(kPhases[int(test.phase())])},
+        {QStringLiteral("auto"), m_batteryAuto},
         {QStringLiteral("volts"), volts(m_batteryVolts)},
         {QStringLiteral("rest"), volts(test.rest())},
         {QStringLiteral("restVerdict"), verdict(battery::Test::restVerdict(test.rest()))},
@@ -884,13 +923,18 @@ void ObdSession::updateBatteryTest(double t, const QString &message)
             text = tr("The engine was running. Switch it off, leave the ignition on and start the test again.");
         else if (!test.engineStarted())
             text = tr("The engine did not start within a minute, so only the resting voltage was measured.");
+        else if (m_batteryAuto)
+            text = tr("Measured by itself at the start. Readings come a few times a second, so the real lowest voltage may be a little lower.");
         else
             text = tr("Readings come a few times a second, so the real lowest voltage while cranking may be a little lower.");
         map.insert(QStringLiteral("message"), text);
         appendLog(tr("Battery test: rest %1, cranking %2, charging %3")
                       .arg(map.value(QStringLiteral("rest")).toString(), map.value(QStringLiteral("cranking")).toString(),
                            map.value(QStringLiteral("charging")).toString()));
+        if (!test.engineWasRunning())
+            saveBatteryRecord(test, m_batteryAuto);
         m_battery.reset();
+        m_batteryAuto = false;
     }
     m_batteryResult = map;
     emit batteryTestChanged();
@@ -1021,12 +1065,22 @@ void ObdSession::teardown()
     m_fuel->endSession();
     m_healthTimer.stop();
     m_milTimer.stop();
-    if (m_battery) {
+    if (m_battery && m_batteryAuto) {
+        // Connected with the engine off but no start followed: the resting
+        // voltage alone is still worth keeping.
+        if (m_battery->rest() >= 0 && !m_battery->engineStarted())
+            saveBatteryRecord(*m_battery, true);
+        m_battery.reset();
+        m_batteryAuto = false;
+        m_batteryResult = {{QStringLiteral("phase"), QStringLiteral("idle")}};
+        emit batteryTestChanged();
+    } else if (m_battery) {
         m_battery.reset();
         m_batteryResult = {{QStringLiteral("phase"), QStringLiteral("idle")},
                            {QStringLiteral("message"), tr("The connection dropped during the test. Some adapters restart while the starter turns.")}};
         emit batteryTestChanged();
     }
+    m_batteryAutoHeld = false;
     if (m_testsBusy) {
         m_testsBusy = false;
         emit testsChanged();
@@ -1362,7 +1416,9 @@ void ObdSession::pollNext()
 {
     if (m_state != Running || m_paused || m_polling)
         return;
-    if (m_battery) {
+    if (m_battery && (!m_batteryAuto || ++m_batteryStep % 3 != 0)) {
+        // The automatic test, which may wait a long time for the start,
+        // lets every third poll through so the other sensors go on.
         pollBatteryStep();
         return;
     }
@@ -1564,6 +1620,13 @@ void ObdSession::handlePollReply(int row, const Elm327::Reply &reply)
     // A sensor the car stopped answering is dropped from the dashboard;
     // timeouts and bus errors say nothing about the sensor itself.
     const bool sensorProblem = reply.error.isEmpty() || reply.error == QLatin1String("NO DATA");
+    if (e.pid == 0x0C && reply.error == QLatin1String("NO DATA") && m_failStreak < 3) {
+        // Some cars do not answer engine speed with the engine off; the
+        // sensor stays, and the next start gets measured.
+        startAutoBatteryTest();
+        countFailure(reply.error);
+        return;
+    }
     if (sensorProblem && (e.pid >= 0 || e.isCustom()) && ++e.misses >= kMissesBeforeUnavailable) {
         appendLog(tr("%1: no data, removed from the dashboard").arg(e.series->name()));
         m_sensors->setAvailable(row, false);
@@ -1580,6 +1643,12 @@ void ObdSession::recordValue(int row, double t, double value)
     m_fuel->addSample(e.pid, t, value);
     if (m_alertsEnabled)
         deliver(m_alerts.addReading(e.pid, t, value));
+    if (e.pid == 0x0C && !m_battery) {
+        if (value < 50)
+            startAutoBatteryTest();
+        else if (value > battery::Test::kStartRpm)
+            m_batteryAutoHeld = false;
+    }
     if (m_accelActive && e.pid == 0x0D) {
         const accel::State before = m_accel.state();
         m_accel.addSpeed(t, value);
@@ -2277,4 +2346,83 @@ void ObdSession::scheduleReconnect()
         return;
     m_reconnectTimer.start(kReconnectDelayMs);
     appendLog(tr("Reconnecting in %1 s").arg(kReconnectDelayMs / 1000));
+}
+
+// --- Battery history -------------------------------------------------------------
+
+void ObdSession::saveBatteryRecord(const battery::Test &test, bool automatic)
+{
+    battery::Record record;
+    record.time = QDateTime::currentDateTime();
+    record.rest = test.rest();
+    if (test.engineStarted()) {
+        record.crank = test.cranking();
+        record.charge = test.charging();
+    }
+    record.coolant = m_batteryCoolant;
+    if (!record.coldKnown()) {
+        // Coolant is read slowly: its first reading after the test began.
+        if (const int row = rowOfPid(0x05); row >= 0) {
+            for (const SensorSeries::Sample &sample : m_sensors->entry(row).series->samples()) {
+                if (sample.t >= m_batteryStartedAt) {
+                    record.coolant = sample.v;
+                    break;
+                }
+            }
+        }
+    }
+    record.automatic = automatic;
+    if (record.rest < 0 && record.crank < 0)
+        return;
+    battery::addRecord(m_batteryHistory, record);
+    QSettings().setValue(QStringLiteral("battery/history"), battery::historyToJson(m_batteryHistory));
+    emit batteryHistoryChanged();
+
+    if (m_alertsEnabled && battery::weak(record)) {
+        const QString volts = QLocale::c().toString(record.cold() && record.crank >= 0 && record.crank < 9.6 ? record.crank : record.rest, 'f', 1);
+        const QString text = record.cold() && record.crank >= 0 && record.crank < 9.6
+                                 ? tr("A cold start cranked down to %1 V. Have the battery tested before it fails to start the car.").arg(volts)
+                                 : tr("The battery rested at %1 V before the start: it is weak or discharged. Have it tested.").arg(volts);
+        deliver({alerts::Alert{QStringLiteral("battery-weak"), tr("Battery weak"), text}});
+    }
+}
+
+QVariantList ObdSession::batteryHistory() const
+{
+    const auto volts = [](double v) { return v < 0 ? QString() : QLocale::c().toString(v, 'f', 2) + QStringLiteral(" V"); };
+    const auto verdict = [](battery::Verdict v) {
+        switch (v) {
+        case battery::Verdict::Ok: return QStringLiteral("ok");
+        case battery::Verdict::Watch: return QStringLiteral("watch");
+        case battery::Verdict::Bad: return QStringLiteral("bad");
+        case battery::Verdict::None: break;
+        }
+        return QString();
+    };
+    const QLocale locale;
+    QVariantList list;
+    for (const battery::Record &r : m_batteryHistory) {
+        list << QVariantMap{
+            {QStringLiteral("date"), locale.toString(r.time, QLocale::ShortFormat)},
+            {QStringLiteral("rest"), volts(r.rest)},
+            {QStringLiteral("crank"), volts(r.crank)},
+            {QStringLiteral("charge"), volts(r.charge)},
+            {QStringLiteral("restVerdict"), verdict(battery::Test::restVerdict(r.rest))},
+            {QStringLiteral("crankVerdict"), verdict(battery::Test::crankVerdict(r.crank))},
+            {QStringLiteral("chargeVerdict"), verdict(battery::Test::chargeVerdict(r.charge))},
+            {QStringLiteral("temperature"), !r.coldKnown() ? QString() : r.cold() ? QStringLiteral("cold") : QStringLiteral("warm")},
+            {QStringLiteral("auto"), r.automatic},
+            {QStringLiteral("restValue"), r.rest},
+            {QStringLiteral("crankValue"), r.crank},
+            {QStringLiteral("time"), r.time.toMSecsSinceEpoch()},
+        };
+    }
+    return list;
+}
+
+void ObdSession::clearBatteryHistory()
+{
+    m_batteryHistory.clear();
+    QSettings().remove(QStringLiteral("battery/history"));
+    emit batteryHistoryChanged();
 }

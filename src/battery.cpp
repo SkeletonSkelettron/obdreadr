@@ -1,6 +1,11 @@
 #include "battery.h"
 
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+
 #include <algorithm>
+#include <cmath>
 
 namespace battery {
 
@@ -17,8 +22,9 @@ double median(std::vector<double> values)
 
 } // namespace
 
-Test::Test(double startTime)
+Test::Test(double startTime, bool waitForStart)
     : m_start(startTime)
+    , m_waitForStart(waitForStart)
 {
 }
 
@@ -27,7 +33,7 @@ void Test::tick(double t)
     // In order, so that one late tick can pass several phases.
     if (m_phase == Phase::Resting && t - m_start >= kRestSeconds)
         m_phase = Phase::Crank;
-    if (m_phase == Phase::Crank && t - m_start >= kRestSeconds + kGiveUpSeconds)
+    if (m_phase == Phase::Crank && !m_waitForStart && t - m_start >= kRestSeconds + kGiveUpSeconds)
         m_phase = Phase::Done;
     if (m_phase == Phase::Running && t - m_startedAt >= kChargeTo)
         m_phase = Phase::Done;
@@ -102,6 +108,62 @@ Verdict Test::chargeVerdict(double volts)
     if (volts >= 13.0 && volts <= 15.2)
         return Verdict::Watch;
     return Verdict::Bad;
+}
+
+void addRecord(QList<Record> &history, const Record &record, int max)
+{
+    history.prepend(record);
+    while (history.size() > max)
+        history.removeLast();
+}
+
+QString historyToJson(const QList<Record> &history)
+{
+    QJsonArray array;
+    for (const Record &r : history) {
+        QJsonObject o{
+            {QStringLiteral("time"), r.time.toString(Qt::ISODate)},
+            {QStringLiteral("auto"), r.automatic},
+        };
+        const auto put = [&o](const char *key, double value) {
+            if (value >= 0)
+                o.insert(QLatin1String(key), std::round(value * 100) / 100);
+        };
+        put("rest", r.rest);
+        put("crank", r.crank);
+        put("charge", r.charge);
+        if (r.coldKnown())
+            o.insert(QStringLiteral("coolant"), r.coolant);
+        array.append(o);
+    }
+    return QString::fromUtf8(QJsonDocument(array).toJson(QJsonDocument::Compact));
+}
+
+QList<Record> historyFromJson(const QString &json)
+{
+    QList<Record> history;
+    const QJsonArray array = QJsonDocument::fromJson(json.toUtf8()).array();
+    for (const QJsonValue &value : array) {
+        const QJsonObject o = value.toObject();
+        Record r;
+        r.time = QDateTime::fromString(o.value(QStringLiteral("time")).toString(), Qt::ISODate);
+        if (!r.time.isValid())
+            continue;
+        r.rest = o.value(QStringLiteral("rest")).toDouble(-1);
+        r.crank = o.value(QStringLiteral("crank")).toDouble(-1);
+        r.charge = o.value(QStringLiteral("charge")).toDouble(-1);
+        r.coolant = o.value(QStringLiteral("coolant")).toDouble(Record::kUnknownCoolant);
+        r.automatic = o.value(QStringLiteral("auto")).toBool();
+        history << r;
+    }
+    return history;
+}
+
+bool weak(const Record &record)
+{
+    if (record.cold() && record.crank >= 0 && record.crank < 9.6)
+        return true;
+    return record.rest >= 0 && record.rest < 12.2;
 }
 
 } // namespace battery

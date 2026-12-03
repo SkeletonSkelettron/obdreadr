@@ -57,7 +57,10 @@ car through an ELM327 OBD-II adapter and draws it as scrolling charts.
   - **Readiness**: which of the car's emission self-tests have completed.
   - **Battery**: a test while starting the engine: the voltage at rest,
     the lowest voltage while the starter turns and the charging voltage
-    afterwards, each with a verdict.
+    afterwards, each with a verdict. It runs by itself at every start while
+    the app is connected with the engine off, and keeps a history of the
+    starts (cold or warm, with a chart), so a weakening battery shows before
+    it fails; a weak one raises an alert.
   - **Tests**: the car's own measurements (mode 06, CAN cars) against the
     limits at which it would set a code, and misfire counts per cylinder.
 - **Recordings in the app**: tap a recording to see its summary (duration,

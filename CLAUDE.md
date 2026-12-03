@@ -271,7 +271,18 @@ Things worth knowing before changing them:
   (`src/battery.*`: phases resting 3 s → crank → running → done 10 s after
   the start, or 60 s without one); while it exists `pollNext` only calls
   `pollBatteryStep`, which reads `ATRV` and `010C` in turn and still records
-  the values. A dropped connection ends it.
+  the values. A dropped connection ends it. **Automatically at every
+  start:** an engine speed reading under 50 rpm (or 010C NO DATA while other
+  sensors answer, which then does not count against the sensor) starts
+  `startAutoBatteryTest()`, a `battery::Test` with `waitForStart` (no 60 s
+  limit); it lets every third poll through to the other sensors. Cancelling
+  it holds it off until the engine runs. When the test ends, or the
+  connection drops with only the rest measured, `saveBatteryRecord` adds a
+  `battery::Record` (rest, crank and charge when started, coolant at the
+  start from PID 05, cold below 40 °C) to `battery/history` (JSON, newest
+  first, 100), and `battery::weak` (cold crank < 9.6 V or rest < 12.2 V)
+  raises the "Battery weak" alert. The demo car (`SimEcu::setEngineStart`,
+  12 s after connecting in `SimTransport`) starts its engine for it.
 - **Alerts.** `recordValue` feeds every reading to `alerts::Monitor`
   (`src/alerts.*`: thresholds, hysteresis, cooldowns; low fuel by the
   average of the last minute, since the level sloshes), and `pollCheckEngine`
@@ -290,7 +301,8 @@ Things worth knowing before changing them:
   `sensors/active`, `sensors/pinned`, `view/window`, `view/tab`,
   `view/keepScreenOn`, `record/all`, `background/enabled`, `fuel/type`,
   `fuel/engineLiters`, `fuel/correction`, `fuel/price`, `fuel/total/*`,
-  `fuel/trip/*`, `fuel/history`, `fuel/drive/*`, `fuel/drives`.
+  `fuel/trip/*`, `fuel/history`, `fuel/drive/*`, `fuel/drives`,
+  `battery/history`.
 
 ## Build and test
 
