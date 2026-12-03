@@ -12,7 +12,7 @@ Item {
     id: view
 
     readonly property bool running: ObdSession.state === ObdSession.Running
-    readonly property var colors: ({ pass: "#A5D6A7", fail: "#EF9A9A", info: "#90CAF9" })
+    readonly property var colors: ({ pass: Theme.good, fail: Theme.bad, info: Theme.info })
 
     onVisibleChanged: {
         if (visible && view.running && !ObdSession.testsRead && !ObdSession.testsBusy)
@@ -85,7 +85,7 @@ Item {
                 Layout.topMargin: 8
                 visible: item.firstOfMonitor
                 font.weight: Font.Medium
-                color: "#90CAF9"
+                color: Theme.info
                 text: item.modelData.monitor
             }
 

@@ -86,7 +86,7 @@ Page {
                         Layout.fillWidth: true
                         elide: Text.ElideRight
                         font.weight: Font.Medium
-                        color: "#90CAF9"
+                        color: Theme.info
                         text: item.modelData.name + (item.modelData.unit !== "" ? "  [" + item.modelData.unit + "]" : "")
                     }
                     Label {
@@ -191,7 +191,7 @@ Page {
                 Layout.fillWidth: true
                 visible: text !== ""
                 wrapMode: Text.Wrap
-                color: "#EF9A9A"
+                color: Theme.bad
             }
         }
 

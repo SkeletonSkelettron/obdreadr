@@ -160,7 +160,7 @@ ApplicationWindow {
             color: Theme.danger
             radius: Theme.radius
             border.width: 1
-            border.color: "#8A403C"
+            border.color: Theme.dangerBorder
         }
 
         ColumnLayout {
@@ -171,13 +171,13 @@ ApplicationWindow {
                 wrapMode: Text.Wrap
                 font.weight: Font.Medium
                 font.pixelSize: 17
-                color: "#FFCDD2"
+                color: Theme.dangerTitle
                 text: alertBanner.title
             }
             Label {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                color: "#FFEBEE"
+                color: Theme.dangerText
                 text: alertBanner.text
             }
         }

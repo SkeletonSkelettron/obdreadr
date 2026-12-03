@@ -93,7 +93,7 @@ Page {
                 bottomPadding: 8
                 visible: page.message !== ""
                 wrapMode: Text.Wrap
-                color: "#A5D6A7"
+                color: Theme.good
                 text: page.message
             }
 
@@ -133,7 +133,7 @@ Page {
                         Layout.fillWidth: true
                         elide: Text.ElideRight
                         font.weight: Font.Medium
-                        color: "#90CAF9"
+                        color: Theme.info
                         text: item.modelData.title
                     }
                     Label {
@@ -146,7 +146,7 @@ Page {
                     Label {
                         visible: item.modelData.current
                         font.pixelSize: 12
-                        color: "#EF9A9A"
+                        color: Theme.bad
                         text: qsTr("● Recording now")
                     }
                 }

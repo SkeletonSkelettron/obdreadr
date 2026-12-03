@@ -30,8 +30,9 @@ minute's average) and v1.0.0 (3 Dec 2026: the graphite restyle, fault
 code lookup by make, the Car tab, then PLAN.md's batch: battery check at
 every start, fault code history, report for a mechanic, service
 reminders, driving style, fuel cut-off in the fuel estimate; 0.6.0 was
-never tagged) and v1.0.1 (tabs in two rows, `RowTabs`, so the Georgian
-names show in full) and v1.0.2 (the launcher icon). Every push to
+never tagged), v1.0.1 (tabs in two rows, `RowTabs`, so the Georgian
+names show in full), v1.0.2 (the launcher icon) and v1.0.3 (Palenight-inspired
+colours for the interface, diagnostics and charts). Every push to
 `master` also refreshes the rolling "continuous" pre-release, which the owner
 installs on the phone from
 `https://github.com/SkeletonSkelettron/obdreadr/releases/download/continuous/obdreadr-arm64-v8a.apk`.
@@ -194,8 +195,8 @@ Things worth knowing before changing them:
   failures in a row across all sensors ends the session.
 - **Charts** repaint only while visible (`ChartBase::requestRepaint`); the
   dashboard uses a `StackLayout`, not a `SwipeView`, so hidden tabs stay idle.
-- Each sensor's color comes from `SensorSeries::paletteColor(index)` (light
-  Material 200 tones for the dark theme) and is used in every view.
+- Each sensor's color comes from `SensorSeries::paletteColor(index)`
+  (Palenight and Material 200 tones) and is used in every view.
 - **Adding a PID:** a row in `kPids` (`pids.cpp`), its pace in `pace()`, and,
   so the demo and tests cover it, an answer in `SimEcu::pidData`.
 - **Adding any protocol feature:** teach `SimEcu` to answer it and add a test
@@ -378,11 +379,10 @@ lint and the translations run there; no Android toolchain.
 
 QML conventions: `pragma ComponentBehavior: Bound`, delegates with `required`
 properties, ids qualified — that keeps `all_qmllint` clean. Dialogs use
-`ConfirmButtons` (qsTr texts), not `standardButtons`. The look ("graphite")
-lives in the `Theme` singleton (`qml/Theme.qml`: page, card, border, text,
-muted, accent, danger colours and the corner radius); grouped content sits
-in a `Card` (`qml/Card.qml`, bordered, no shadow), not an elevated `Pane`;
-dialogs, menus and popups set `Material.background: Theme.card`.
+`ConfirmButtons` for translated labels. The `Theme` singleton (`qml/Theme.qml`)
+holds the Palenight-inspired palette for surfaces, text, accents and status
+indicators, plus the corner radius. `Card` (`qml/Card.qml`) groups related
+content. Dialogs, menus and popups set `Material.background: Theme.card`.
 
 ### Translation
 

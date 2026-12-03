@@ -34,5 +34,5 @@ protected:
 
 private:
     QPointer<SensorSeries> m_series;
-    QColor m_lineColor = QColor(0x80, 0xDE, 0xEA);
+    QColor m_lineColor = QColor(0x89, 0xDD, 0xFF);
 };

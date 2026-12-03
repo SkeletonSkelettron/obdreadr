@@ -16,7 +16,7 @@ Item {
     // The automatic test at every start, rather than one the user started.
     readonly property bool automatic: test.auto === true
     readonly property var history: ObdSession.batteryHistory
-    readonly property var colors: ({ ok: "#A5D6A7", watch: "#FFE082", bad: "#EF9A9A" })
+    readonly property var colors: ({ ok: Theme.good, watch: Theme.warn, bad: Theme.bad })
     readonly property var verdictNames: ({ ok: qsTr("OK"), watch: qsTr("Watch"), bad: qsTr("Weak") })
 
     component Result: RowLayout {
@@ -34,7 +34,7 @@ Item {
             implicitWidth: 12
             implicitHeight: 12
             radius: 6
-            color: result.verdict !== "" ? view.colors[result.verdict] : "#9E9E9E"
+            color: result.verdict !== "" ? view.colors[result.verdict] : Theme.unknown
         }
         ColumnLayout {
             Layout.fillWidth: true
@@ -108,7 +108,7 @@ Item {
                         wrapMode: Text.Wrap
                         font.pixelSize: view.phase === "crank" && !view.automatic ? 30 : 18
                         font.weight: Font.Medium
-                        color: view.phase === "crank" && !view.automatic ? "#FFE082" : Material.foreground
+                        color: view.phase === "crank" && !view.automatic ? Theme.warn : Material.foreground
                         text: view.automatic && view.phase === "resting" ? qsTr("Engine off: measuring the battery at rest…")
                               : view.automatic && view.phase === "crank" ? qsTr("Waiting for the start: it will be measured")
                               : view.phase === "resting" ? qsTr("Measuring the resting voltage… do not start yet")
@@ -122,7 +122,7 @@ Item {
                         visible: view.testing && view.test.volts !== ""
                         font.pixelSize: 40
                         font.weight: Font.Medium
-                        color: "#90CAF9"
+                        color: Theme.info
                         text: view.test.volts !== undefined ? view.test.volts : ""
                     }
                     Label {
@@ -204,8 +204,8 @@ Item {
                         visible: view.history.length > 1
                         spacing: 14
                         Repeater {
-                            model: [{ name: qsTr("At rest"), color: "#90CAF9", dash: false },
-                                    { name: qsTr("While cranking"), color: "#FFCC80", dash: true }]
+                            model: [{ name: qsTr("At rest"), color: Theme.info, dash: false },
+                                    { name: qsTr("While cranking"), color: Theme.orange, dash: true }]
                             delegate: RowLayout {
                                 id: key
 
@@ -286,8 +286,8 @@ Item {
                                     if (v >= 0) ctx.fillRect(x(i) - 2, y(v) - 2, 4, 4)
                                 }
                             }
-                            line("restValue", "#90CAF9", [])
-                            line("crankValue", "#FFCC80", [3, 2])
+                            line("restValue", Theme.info, [])
+                            line("crankValue", Theme.orange, [3, 2])
                         }
                     }
 

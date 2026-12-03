@@ -12,9 +12,9 @@ Item {
     id: page
 
     readonly property bool running: ObdSession.state === ObdSession.Running
-    readonly property var kindColors: ({ stored: "#EF9A9A", pending: "#FFE082", permanent: "#CE93D8" })
+    readonly property var kindColors: ({ stored: Theme.bad, pending: Theme.warn, permanent: Theme.purple })
     readonly property var kindNames: ({ stored: qsTr("Stored"), pending: qsTr("Pending"), permanent: qsTr("Permanent") })
-    readonly property color statusColor: ObdSession.milOn || ObdSession.dtcCodes.length > 0 ? "#FFAB91" : "#A5D6A7"
+    readonly property color statusColor: ObdSession.milOn || ObdSession.dtcCodes.length > 0 ? Theme.orange : Theme.good
 
     // Where a code's description comes from, when that matters: a maker's
     // own definition, or none for this make.
@@ -268,7 +268,7 @@ Item {
                         wrapMode: Text.Wrap
                         font.pixelSize: 12
                         font.weight: Font.Medium
-                        color: "#90CAF9"
+                        color: Theme.info
                         text: qsTr("Freeze frame: the engine when the code was stored")
                     }
                     Repeater {
@@ -287,7 +287,7 @@ Item {
                             Label {
                                 font.pixelSize: 12
                                 font.weight: Font.Medium
-                                color: "#90CAF9"
+                                color: Theme.info
                                 text: frameRow.modelData.value
                             }
                         }
@@ -408,7 +408,7 @@ Item {
                         font.pixelSize: 12
                         readonly property string back: clearRow.index < past.modelData.cameBack.length
                                                        ? past.modelData.cameBack[clearRow.index] : "-"
-                        color: clearRow.back !== "-" ? "#FFE082" : Theme.muted
+                        color: clearRow.back !== "-" ? Theme.warn : Theme.muted
                         text: clearRow.back === "-" ? qsTr("Cleared %1").arg(clearRow.modelData)
                               : clearRow.back === "" ? qsTr("Cleared %1, came back").arg(clearRow.modelData)
                               : qsTr("Cleared %1, came back after %2").arg(clearRow.modelData).arg(clearRow.back)

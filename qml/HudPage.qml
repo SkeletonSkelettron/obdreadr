@@ -57,13 +57,13 @@ Page {
             minimumPixelSize: 48
             font.pixelSize: 200
             font.bold: true
-            color: "#80DEEA"
+            color: Theme.cyan
             text: page.speed && page.speed.hasValue ? page.speed.valueText : "–"
         }
         Label {
             Layout.alignment: Qt.AlignHCenter
             font.pixelSize: 28
-            color: "#80DEEA"
+            color: Theme.cyan
             opacity: 0.8
             text: qsTr("km/h")
         }
@@ -79,13 +79,13 @@ Page {
                     Layout.alignment: Qt.AlignHCenter
                     font.pixelSize: 56
                     font.bold: true
-                    color: "#FFCC80"
+                    color: Theme.orange
                     text: page.rpm && page.rpm.hasValue ? page.rpm.valueText : "–"
                 }
                 Label {
                     Layout.alignment: Qt.AlignHCenter
                     font.pixelSize: 20
-                    color: "#FFCC80"
+                    color: Theme.orange
                     opacity: 0.8
                     text: qsTr("rpm")
                 }
@@ -98,13 +98,13 @@ Page {
                     Layout.alignment: Qt.AlignHCenter
                     font.pixelSize: 56
                     font.bold: true
-                    color: "#A5D6A7"
+                    color: Theme.good
                     text: ObdSession.fuel.nowValue
                 }
                 Label {
                     Layout.alignment: Qt.AlignHCenter
                     font.pixelSize: 20
-                    color: "#A5D6A7"
+                    color: Theme.good
                     opacity: 0.8
                     text: ObdSession.fuel.nowUnit
                 }

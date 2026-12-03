@@ -10,7 +10,7 @@ import ObdReadr
 Item {
     id: view
 
-    readonly property var colors: ({ ok: "#A5D6A7", warn: "#FFE082", bad: "#EF9A9A", info: "#90CAF9", nodata: "#9E9E9E" })
+    readonly property var colors: ({ ok: Theme.good, warn: Theme.warn, bad: Theme.bad, info: Theme.info, nodata: Theme.unknown })
     readonly property var labels: ({ ok: qsTr("OK"), warn: qsTr("Watch"), bad: qsTr("Problem"), info: qsTr("Waiting"), nodata: qsTr("No data") })
 
     onVisibleChanged: {
@@ -47,7 +47,7 @@ Item {
                 bottomPadding: 8
                 visible: !ObdSession.recordAll
                 wrapMode: Text.Wrap
-                color: "#FFE082"
+                color: Theme.warn
                 font.pixelSize: 12
                 text: qsTr("\"Record all sensors\" is off, so only the sensors on screen are checked.")
             }

@@ -13,7 +13,7 @@ Page {
 
     signal backRequested()
 
-    readonly property var colors: ({ due: "#EF9A9A", soon: "#FFE082", ok: "#A5D6A7", unknown: "#9E9E9E" })
+    readonly property var colors: ({ due: Theme.bad, soon: Theme.warn, ok: Theme.good, unknown: Theme.unknown })
 
     header: ToolBar {
         RowLayout {
@@ -254,7 +254,7 @@ Page {
                 Layout.fillWidth: true
                 visible: text !== ""
                 wrapMode: Text.Wrap
-                color: "#EF9A9A"
+                color: Theme.bad
             }
         }
 

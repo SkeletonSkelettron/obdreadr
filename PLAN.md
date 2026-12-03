@@ -1,13 +1,12 @@
-# Plan: the next batch of features
+# Plan for the December feature batch
 
-The owner picked these on 3 Dec 2026, to be continued on the home PC
-(Ubuntu: desktop build, tests and `all_qmllint` run there; no Android
-toolchain, so the APK comes from CI). None is started. Do them in this
-order, one at a time, keeping the build, the tests and `all_qmllint` clean
-after each, and tick them off here as they land. The previous batch (v0.5.0)
-is in git history (`git show 2a7de24:PLAN.md`).
+The owner picked these on 3 Dec 2026 for the home PC, where the desktop
+build, tests and `all_qmllint` run locally and CI builds the APK. The previous
+batch (v0.5.0) is in git history (`git show 2a7de24:PLAN.md`).
 
 **Released as v1.0.0** (3 Dec 2026) with items 1–6; item 7 was dropped.
+
+- [x] Refresh the app's colours with the Palenight palette for v1.0.3.
 
 The owner's car and data, for checking designs against: 2.0 l petrol, CAN,
 smart charging, an adapter that takes two PIDs per request (see CLAUDE.md,

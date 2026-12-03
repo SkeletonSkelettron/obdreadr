@@ -57,7 +57,7 @@ Page {
                 Layout.fillWidth: true
                 visible: viewer.error !== ""
                 wrapMode: Text.Wrap
-                color: "#EF9A9A"
+                color: Theme.bad
                 text: viewer.error
             }
 
@@ -94,7 +94,7 @@ Page {
                                 minimumPixelSize: 12
                                 font.pixelSize: 20
                                 font.weight: Font.Medium
-                                color: "#90CAF9"
+                                color: Theme.info
                                 text: tile.modelData.value
                             }
                         }

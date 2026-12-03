@@ -114,6 +114,8 @@ car through an ELM327 OBD-II adapter and draws it as scrolling charts.
   instead pick the car's own Bluetooth (the stereo): when it connects, a
   notification "Car connected – tap to start reading" opens the app.
 - **English or Georgian** (Settings → Language; the phone's language by default).
+- **Palenight-inspired dark theme** with a lavender accent and coordinated
+  colours for charts, diagnostics and alerts.
 - **Service reminders.** Oil and filter, air filter, spark plugs, brake
   fluid and coolant (all editable, more can be added), each due after so
   many km or months since it was last done. The distance comes from the

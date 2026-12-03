@@ -54,7 +54,7 @@ Page {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
             font.pixelSize: 18
-            color: page.accel.state === "ready" ? "#A5D6A7" : page.accel.state === "aborted" ? "#FFE082" : Material.foreground
+            color: page.accel.state === "ready" ? Theme.good : page.accel.state === "aborted" ? Theme.warn : Material.foreground
             text: ObdSession.state !== ObdSession.Running ? qsTr("Connect to the car first.")
                   : page.speed === null ? qsTr("The car does not report its speed.")
                   : page.accel.state === "idle" ? qsTr("Stop the car to arm the timer.")
@@ -69,7 +69,7 @@ Page {
             font.pixelSize: 96
             font.weight: Font.Medium
             font.features: { "tnum": 1 }
-            color: page.accel.state === "done" ? "#A5D6A7" : "#90CAF9"
+            color: page.accel.state === "done" ? Theme.good : Theme.info
             text: page.accel.state === "done" ? page.accel.t100.replace(" s", "") : page.accel.elapsed
         }
         Label {
@@ -88,11 +88,11 @@ Page {
                 columns: 2
                 rowSpacing: 8
                 Label { text: qsTr("0–60 km/h"); Layout.fillWidth: true }
-                Label { text: page.accel.t60 !== "" ? page.accel.t60 : "–"; font.weight: Font.Medium; color: "#FFCC80" }
+                Label { text: page.accel.t60 !== "" ? page.accel.t60 : "–"; font.weight: Font.Medium; color: Theme.orange }
                 Label { text: qsTr("0–100 km/h"); Layout.fillWidth: true }
-                Label { text: page.accel.t100 !== "" ? page.accel.t100 : "–"; font.weight: Font.Medium; color: "#A5D6A7" }
+                Label { text: page.accel.t100 !== "" ? page.accel.t100 : "–"; font.weight: Font.Medium; color: Theme.good }
                 Label { text: qsTr("Best 0–100 km/h"); Layout.fillWidth: true }
-                Label { text: page.accel.best100 !== "" ? page.accel.best100 : "–"; font.weight: Font.Medium; color: "#CE93D8" }
+                Label { text: page.accel.best100 !== "" ? page.accel.best100 : "–"; font.weight: Font.Medium; color: Theme.purple }
             }
         }
 

@@ -174,7 +174,7 @@ Page {
                 color: Theme.danger
                 radius: Theme.radius
                 border.width: 1
-                border.color: "#8A403C"
+                border.color: Theme.dangerBorder
             }
 
             ColumnLayout {
@@ -182,14 +182,14 @@ Page {
                 Label {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
-                    color: "#FFCDD2"
+                    color: Theme.dangerTitle
                     text: ObdSession.statusText
                 }
                 Label {
                     Layout.fillWidth: true
                     visible: ObdSession.reconnecting
                     wrapMode: Text.Wrap
-                    color: "#FFCDD2"
+                    color: Theme.dangerTitle
                     opacity: 0.8
                     font.pixelSize: 12
                     text: qsTr("Reconnecting automatically in a few seconds. Go back to stop.")

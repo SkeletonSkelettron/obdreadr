@@ -269,7 +269,7 @@ Page {
 
                             Layout.fillWidth: true
                             wrapMode: Text.Wrap
-                            color: due.modelData.state === "due" ? "#EF9A9A" : "#FFE082"
+                            color: due.modelData.state === "due" ? Theme.bad : Theme.warn
                             text: due.modelData.name + ": " + due.modelData.next
                         }
                     }

@@ -57,8 +57,8 @@ Item {
 
             required property var modelData
             required property int index
-            readonly property color statusColor: !modelData.supported ? "#9E9E9E"
-                                                 : modelData.complete ? "#A5D6A7" : "#FFE082"
+            readonly property color statusColor: !modelData.supported ? Theme.unknown
+                                                 : modelData.complete ? Theme.good : Theme.warn
 
             width: list.width
             height: 52
