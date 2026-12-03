@@ -446,7 +446,8 @@ error annotation. Unauthenticated API calls are limited to 60 an hour.
 ## Ideas not done yet
 
 - An app icon (`QT_ANDROID_PACKAGE_SOURCE_DIR` with res/ drawables).
-- Writing settings (coding) was deliberately left out because it is
-  maker-specific and risky; reading mode 22 data is in PLAN.md (item 7).
-- Starting by itself when the adapter appears (a boot or Bluetooth receiver
-  and a Qt service process); today the app must be opened to connect.
+- Mode 22 presets per make (PLAN.md item 7, dropped by the owner on 3 Dec
+  2026): custom sensors work, but no list is bundled. Writing settings
+  (coding) was deliberately left out because it is maker-specific and risky.
+- Starting with no tap at all when the adapter appears (a Qt service
+  process); today the car Bluetooth reminder needs one tap.
