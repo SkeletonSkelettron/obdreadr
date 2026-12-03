@@ -107,7 +107,7 @@ One button that makes a text a mechanic can read, shared from the phone.
 - A page reached from Settings: the list, "done today" per item, editing.
 - Tests: due computation by km, by months, whichever comes first.
 
-## 5. Driving style per drive
+## 5. Driving style per drive — done
 
 - Pure `src/drivestyle.*`, fed speed (PID 0D), rpm (0C) and fuel flow
   readings:

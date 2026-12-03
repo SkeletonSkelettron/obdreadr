@@ -29,6 +29,9 @@ car through an ELM327 OBD-II adapter and draws it as scrolling charts.
     LPG; a diesel needs the fuel rate PID). A correction in percent, found by
     comparing with a fill-up, scales every figure. Every drive is kept in a
     list, and with a fuel price set every figure also shows what it cost (₾).
+    Each drive also shows its driving style: time and fuel spent idling,
+    harsh accelerations (over 3 m/s²) and brakings (over 3.5 m/s²), and the
+    share of time over 120 km/h.
 
   Pick the charted sensors in ⋮ → Charted sensors and the compared ones in
   ⋮ → Compared sensors.
@@ -72,9 +75,10 @@ car through an ELM327 OBD-II adapter and draws it as scrolling charts.
   - **Tests**: the car's own measurements (mode 06, CAN cars) against the
     limits at which it would set a code, and misfire counts per cylinder.
 - **Recordings in the app**: tap a recording to see its summary (duration,
-  distance, fuel and cost, top speed and engine speed, highest coolant
-  temperature, voltage range, warm idle, fuel trim, gaps) and a chart of
-  every sensor over the whole drive.
+  distance, fuel and cost, idling, harsh accelerations and brakings, time
+  over 120 km/h, top speed and engine speed, highest coolant temperature,
+  voltage range, warm idle, fuel trim, gaps) and a chart of every sensor
+  over the whole drive.
 - **Recordings for a computer.** Every connection is saved as a CSV file
   (a time column, a timestamp column and one column per sensor, one row per
   reading). ⋮ → Recordings exports a file through Android's save dialog, to

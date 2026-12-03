@@ -204,7 +204,14 @@ Things worth knowing before changing them:
   shorter than 0.2 km and 2 minutes) by the next new drive, by
   `disconnectAdapter()` (`FuelMeter::finishDrive`) or, after the app was
   stopped, by the next start. With `fuel/price` above 0 every totals map has
-  a `cost`.
+  a `cost`. **Driving style:** `FuelMeter` feeds speed, rpm and its fuel
+  flow to a `drivestyle::Tracker` (`src/drivestyle.*`: harsh acceleration
+  > 3 m/s² and braking < −3.5 m/s² over the shortest stretch of 1–3 s,
+  idle time and fuel with the engine running at speed 0, time over 120
+  km/h); it is persisted as `fuel/drive/style` and added to the entry in
+  `fuel/drives` (idleMinutes, idleFuel, harshAccel, harshBrake, fastMinutes,
+  drivingMinutes), shown as `style` on "This drive" and the drive list.
+  `recording::summarize` runs the same tracker over a CSV.
 - **Background.** With `background/enabled` (default on, Android only) a
   connection starts `ObdService` (foreground, type connectedDevice, partial
   wake lock); the notification text is refreshed every 5 s. `fail()` schedules

@@ -4,6 +4,7 @@
 #include "dtchistory.h"
 #include "report.h"
 #include "service.h"
+#include "drivestyle.h"
 #include "customsensors.h"
 #include "obd/batching.h"
 #include "obd/dtc.h"
@@ -1414,6 +1415,64 @@ private slots:
         QCOMPARE(back[0].lastDate, QDate(2026, 6, 3));
         QCOMPARE(back[3].everyKm, 0);
         QCOMPARE(service::fromJson(QStringLiteral("{")).size(), 5);
+    }
+
+    void judgesDrivingStyle()
+    {
+        // A trace at `step` seconds per reading; speed(t), rpm(t), L/h(t).
+        const auto drive = [](double seconds, double step, const std::function<double(double)> &speed,
+                              const std::function<double(double)> &rpm, const std::function<double(double)> &rate) {
+            drivestyle::Tracker tracker;
+            for (double t = 0; t <= seconds; t += step) {
+                tracker.addSpeed(t, speed(t));
+                tracker.addRpm(t, rpm(t));
+                tracker.addFuelRate(t, rate(t));
+            }
+            return tracker.result();
+        };
+        const auto engine = [](double) { return 1500.0; };
+        const auto flow = [](double) { return 3.0; };
+        for (double step : {1.0, 0.5}) {
+            // 0 to 50 km/h in 4 s: 3.5 m/s², harsh; in 10 s: gentle.
+            QCOMPARE(drive(20, step, [](double t) { return std::clamp(t - 5, 0.0, 4.0) * 12.5; }, engine, flow).harshAccel, 1);
+            QCOMPARE(drive(30, step, [](double t) { return std::clamp(t - 5, 0.0, 10.0) * 5.0; }, engine, flow).harshAccel, 0);
+            // 60 to 0 in 4 s: -4.2 m/s², harsh braking, once.
+            const drivestyle::Result stop = drive(20, step, [](double t) { return 60 - std::clamp(t - 5, 0.0, 4.0) * 15; }, engine, flow);
+            QCOMPARE(stop.harshBrake, 1);
+            QCOMPARE(stop.harshAccel, 0);
+        }
+        // Two harsh starts with a gentle stop between them: two events.
+        const drivestyle::Result twice = drive(40, 0.5, [](double t) {
+            return t < 15 ? std::clamp(t - 2, 0.0, 4.0) * 12.5             // 0 -> 50 in 4 s
+                 : t < 25 ? std::max(0.0, 50 - (t - 15) * 5)               // 50 -> 0 in 10 s
+                          : std::clamp(t - 27, 0.0, 4.0) * 12.5;           // 0 -> 50 in 4 s
+        }, engine, flow);
+        QCOMPARE(twice.harshAccel, 2);
+        QCOMPARE(twice.harshBrake, 0);
+
+        // Idling: two minutes at 700 rpm burning 0.9 L/h, then a minute's drive.
+        const drivestyle::Result idle = drive(180, 1, [](double t) { return t < 120 ? 0.0 : 40.0; },
+                                              [](double t) { return t < 120 ? 700.0 : 1800.0; },
+                                              [](double t) { return t < 120 ? 0.9 : 4.0; });
+        QCOMPARE(qRound(idle.idleSeconds), 120);
+        QCOMPARE(qRound(idle.idleLiters * 1000), 30);           // 0.9 L/h for 2 minutes
+        QCOMPARE(qRound(idle.drivingSeconds), 180);
+        QCOMPARE(idle.fastShare(), 0.0);
+
+        // Over 120 km/h half the time; a long gap adds nothing.
+        drivestyle::Tracker fast;
+        for (double t = 0; t <= 120; t += 1) {
+            fast.addSpeed(t, t < 60 ? 100 : 130);
+            fast.addRpm(t, 2500);
+        }
+        fast.addSpeed(500, 130);
+        QCOMPARE(qRound(fast.result().fastShare() * 100), 50);
+        QCOMPARE(qRound(fast.result().drivingSeconds), 120);
+
+        // Kept with a drive and read back.
+        const drivestyle::Result back = drivestyle::fromMap(drivestyle::toMap(idle));
+        QCOMPARE(qRound(back.idleSeconds), 120);
+        QCOMPARE(qRound(back.idleLiters * 1000), 30);
     }
 
     void alertsOnCharging()

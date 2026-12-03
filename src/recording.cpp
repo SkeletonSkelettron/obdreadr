@@ -1,5 +1,7 @@
 #include "recording.h"
 
+#include "drivestyle.h"
+
 #include "obd/pids.h"
 
 #include <QCoreApplication>
@@ -192,8 +194,10 @@ QList<QPair<QString, QString>> summarize(const Data &data, const FuelSettings &s
     const fuel::Method method = fuel::chooseMethod(pids, settings.kind);
     fuel::Integrator rate;
     double liters = 0;
+    std::vector<Point> rates; // L/h, for the driving style
     const auto addRate = [&](double t, double litersPerHour) {
         liters += rate.add(t, std::max(0.0, litersPerHour)).area / 3600.0;
+        rates.push_back({t, std::max(0.0, litersPerHour)});
     };
     switch (method) {
     case fuel::Method::FuelRate:
@@ -227,6 +231,44 @@ QList<QPair<QString, QString>> summarize(const Data &data, const FuelSettings &s
             out << qMakePair(QCoreApplication::translate("Recording", "Average"), num(liters / km * 100, 1) + QStringLiteral(" L/100 km"));
         if (settings.price > 0)
             out << qMakePair(QCoreApplication::translate("Recording", "Cost"), num(liters * settings.price, 2) + QStringLiteral(" ₾"));
+    }
+
+    // Driving style, the same way as each drive in the Fuel tab.
+    if (speed) {
+        struct Event {
+            double t;
+            int kind; // 0 speed, 1 rpm, 2 fuel flow
+            double v;
+        };
+        std::vector<Event> events;
+        for (const Point &p : speed->points)
+            events.push_back({p.t, 0, p.v});
+        if (rpm) {
+            for (const Point &p : rpm->points)
+                events.push_back({p.t, 1, p.v});
+        }
+        for (const Point &p : rates)
+            events.push_back({p.t, 2, p.v});
+        std::stable_sort(events.begin(), events.end(), [](const Event &a, const Event &b) { return a.t < b.t; });
+        drivestyle::Tracker style;
+        for (const Event &e : events) {
+            if (e.kind == 0)
+                style.addSpeed(e.t, e.v);
+            else if (e.kind == 1)
+                style.addRpm(e.t, e.v);
+            else
+                style.addFuelRate(e.t, e.v);
+        }
+        const drivestyle::Result r = style.result();
+        if (rpm) {
+            QString idle = duration(r.idleSeconds);
+            if (method != fuel::Method::None)
+                idle += QStringLiteral(" (%1 L)").arg(num(r.idleLiters * settings.correction, 2));
+            out << qMakePair(QCoreApplication::translate("Recording", "Idling"), idle);
+        }
+        out << qMakePair(QCoreApplication::translate("Recording", "Harsh accelerations"), QString::number(r.harshAccel));
+        out << qMakePair(QCoreApplication::translate("Recording", "Harsh brakings"), QString::number(r.harshBrake));
+        out << qMakePair(QCoreApplication::translate("Recording", "Over 120 km/h"), num(r.fastShare() * 100, 0) + QStringLiteral(" %"));
     }
 
     const auto highest = [](const Column *c) {

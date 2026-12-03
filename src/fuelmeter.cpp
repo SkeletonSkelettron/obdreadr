@@ -94,6 +94,7 @@ FuelMeter::FuelMeter(const QElapsedTimer *clock, QObject *parent)
     m_drives = s.value(QStringLiteral("fuel/drives")).toList();
     // A drive still open was cut short by the app being stopped: finish it.
     m_drive = loadTotals(s, QStringLiteral("fuel/drive"));
+    m_style.setResult(drivestyle::fromMap(s.value(QStringLiteral("fuel/drive/style")).toMap()));
     m_driveStart = s.value(QStringLiteral("fuel/drive/started")).toDateTime();
     m_driveLast = s.value(QStringLiteral("fuel/drive/last")).toDateTime();
 
@@ -181,6 +182,7 @@ void FuelMeter::startSession(const QSet<int> &pids, bool newDrive)
     m_rateIntegrator.reset();
     m_speed = m_rate = m_map = m_rpm = m_intakeTemp = m_lambda = Reading{};
     m_window.clear();
+    m_style.resetTime();
     if (newDrive) {
         finishDriveAt(QDateTime::currentDateTime());
         m_driveStart = QDateTime::currentDateTime();
@@ -231,6 +233,7 @@ void FuelMeter::addSample(int pid, double t, double value)
         return;
     switch (pid) {
     case kSpeed: {
+        m_style.addSpeed(t, value);
         m_speed = {t, value};
         const fuel::Integrator::Step step = m_speedIntegrator.add(t, value);
         add(step.area / 3600.0, 0, step.seconds);
@@ -253,6 +256,7 @@ void FuelMeter::addSample(int pid, double t, double value)
         addSpeedDensity(t);
         break;
     case kRpm:
+        m_style.addRpm(t, value);
         m_rpm = {t, value};
         addSpeedDensity(t);
         break;
@@ -276,6 +280,7 @@ void FuelMeter::addSpeedDensity(double t)
 void FuelMeter::addRate(double t, double litersPerHour)
 {
     m_rate = {t, std::max(0.0, litersPerHour)};
+    m_style.addFuelRate(t, m_rate.v);
     const fuel::Integrator::Step step = m_rateIntegrator.add(t, m_rate.v);
     add(0, step.area / 3600.0, 0);
     snapshot(t);
@@ -405,17 +410,21 @@ void FuelMeter::finishDriveAt(const QDateTime &fallbackEnd)
     if (m_drive.km >= kMinDriveKm || m_drive.seconds >= kMinDriveSeconds) {
         const QDateTime end = m_driveLast.isValid() ? m_driveLast : fallbackEnd;
         const QDateTime start = m_driveStart.isValid() ? m_driveStart : end.addSecs(-qint64(m_drive.seconds));
-        m_drives.prepend(QVariantMap{
+        QVariantMap entry{
             {QStringLiteral("start"), start},
             {QStringLiteral("end"), end},
             {QStringLiteral("km"), m_drive.km},
             {QStringLiteral("liters"), m_drive.liters},
             {QStringLiteral("seconds"), m_drive.seconds},
-        });
+        };
+        if (!m_style.result().empty())
+            entry.insert(drivestyle::toMap(m_style.result()));
+        m_drives.prepend(entry);
         while (m_drives.size() > kMaxDrives)
             m_drives.removeLast();
     }
     m_drive = {};
+    m_style = drivestyle::Tracker();
     m_driveStart = QDateTime();
     m_driveLast = QDateTime();
     save();
@@ -443,6 +452,7 @@ void FuelMeter::save()
     saveTotals(s, QStringLiteral("fuel/drive"), m_drive);
     s.setValue(QStringLiteral("fuel/drive/started"), m_driveStart);
     s.setValue(QStringLiteral("fuel/drive/last"), m_driveLast);
+    s.setValue(QStringLiteral("fuel/drive/style"), drivestyle::toMap(m_style.result()));
     s.setValue(QStringLiteral("fuel/drives"), m_drives);
     m_dirty = false;
 }
@@ -569,7 +579,27 @@ QVariantMap FuelMeter::trip() const
 
 QVariantMap FuelMeter::drive() const
 {
-    return totalsMap(m_drive, m_drive.seconds);
+    QVariantMap map = totalsMap(m_drive, m_drive.seconds);
+    map.insert(QStringLiteral("style"), styleText(m_style.result()));
+    return map;
+}
+
+QString FuelMeter::styleText(const drivestyle::Result &style) const
+{
+    if (style.empty())
+        return QString();
+    QStringList parts;
+    if (style.idleSeconds >= 30) {
+        QString idle = tr("idle %1 min").arg(number(style.idleSeconds / 60, 0));
+        if (style.idleLiters > 0.005)
+            idle += QStringLiteral(" (%1)").arg(formatLiters(style.idleLiters * factor()));
+        parts << idle;
+    }
+    parts << tr("%n harsh acceleration(s)", nullptr, style.harshAccel);
+    parts << tr("%n harsh braking(s)", nullptr, style.harshBrake);
+    if (style.fastShare() >= 0.005)
+        parts << tr("%1 % over 120 km/h").arg(number(style.fastShare() * 100, 0));
+    return parts.join(QStringLiteral(" · "));
 }
 
 QVariantMap FuelMeter::total() const
@@ -606,6 +636,8 @@ QVariantList FuelMeter::listMap(const QVariantList &raw, bool movingTime) const
                                                                    : 0;
         QVariantMap map = totalsMap(totals, seconds);
         map.insert(QStringLiteral("period"), start.isValid() ? formatPeriod(start, end) : QString());
+        map.insert(QStringLiteral("style"), movingTime && entry.contains(QStringLiteral("harshAccel"))
+                                                ? styleText(drivestyle::fromMap(entry)) : QString());
         list << map;
     }
     return list;

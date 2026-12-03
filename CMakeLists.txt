@@ -40,6 +40,7 @@ qt_add_executable(obdreadr
     src/dtchistory.h src/dtchistory.cpp
     src/report.h src/report.cpp
     src/service.h src/service.cpp
+    src/drivestyle.h src/drivestyle.cpp
     src/recording.h src/recording.cpp
     src/customsensors.h src/customsensors.cpp
     src/accel.h src/accel.cpp
@@ -161,6 +162,7 @@ if(NOT ANDROID)
             src/dtchistory.cpp
             src/report.cpp
             src/service.cpp
+            src/drivestyle.cpp
             src/recording.cpp
             src/customsensors.cpp
             src/accel.cpp

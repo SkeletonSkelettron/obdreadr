@@ -1,5 +1,6 @@
 #pragma once
 
+#include "drivestyle.h"
 #include "fuel.h"
 
 #include <QDateTime>
@@ -148,6 +149,8 @@ private:
     QVariantMap totalsMap(const fuel::Totals &totals, double seconds) const;
     QVariantList listMap(const QVariantList &raw, bool movingTime) const;
     void finishDriveAt(const QDateTime &fallbackEnd);
+    // "idle 12 min (0.3 L) · 2 harsh accelerations · ...", or empty.
+    QString styleText(const drivestyle::Result &style) const;
     static fuel::Totals loadTotals(const QSettings &settings, const QString &group);
     static void saveTotals(QSettings &settings, const QString &group, const fuel::Totals &totals);
 
@@ -174,6 +177,7 @@ private:
     std::deque<Snapshot> m_window; // the last seconds of this drive, for "now"
 
     fuel::Totals m_drive;
+    drivestyle::Tracker m_style; // this drive's harsh events, idling, speeding
     fuel::Totals m_trip;
     fuel::Totals m_total;
     bool m_tripRunning = false;

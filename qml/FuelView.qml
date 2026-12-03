@@ -129,6 +129,10 @@ Item {
                 return parts.join(" · ")
             }
         }
+        Hint {
+            visible: (past.modelData.style ?? "") !== ""
+            text: past.modelData.style ?? ""
+        }
     }
 
     Flickable {
@@ -241,6 +245,10 @@ Item {
                     }
                     TotalsGrid {
                         totals: view.drive
+                    }
+                    Hint {
+                        visible: (view.drive.style ?? "") !== ""
+                        text: view.drive.style ?? ""
                     }
                 }
             }
