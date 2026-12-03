@@ -14,9 +14,12 @@ ApplicationWindow {
     visible: true
     title: qsTr("OBD Reader")
 
+    color: Theme.background
     Material.theme: Material.Dark
-    Material.accent: Material.Teal
-    Material.primary: Material.BlueGrey
+    Material.accent: Theme.accent
+    Material.primary: Theme.background // the tool bars: flat, the page's colour
+    Material.background: Theme.background
+    Material.foreground: Theme.text
 
     function leaveDashboard() {
         ObdSession.disconnectAdapter()
@@ -144,8 +147,12 @@ ApplicationWindow {
         z: 100
         visible: false
         padding: 14
-        Material.background: "#5c2b29"
-        Material.elevation: 8
+        background: Rectangle {
+            color: Theme.danger
+            radius: Theme.radius
+            border.width: 1
+            border.color: "#8A403C"
+        }
 
         ColumnLayout {
             anchors.fill: parent
@@ -153,7 +160,7 @@ ApplicationWindow {
             Label {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                font.bold: true
+                font.weight: Font.Medium
                 font.pixelSize: 17
                 color: "#FFCDD2"
                 text: alertBanner.title

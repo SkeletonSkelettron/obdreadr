@@ -225,7 +225,7 @@ void ChartBase::drawLine(QPainter *p, const QList<QPolygonF> &segments, const QC
 
     if (fill) {
         QColor top = color;
-        top.setAlphaF(0.22f);
+        top.setAlphaF(0.18f);
         QColor bottom = color;
         bottom.setAlphaF(0.0f);
         QLinearGradient gradient(plot.topLeft(), plot.bottomLeft());

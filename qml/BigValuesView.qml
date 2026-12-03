@@ -35,11 +35,10 @@ Item {
             width: grid.cellWidth
             height: grid.cellHeight
 
-            Pane {
+            Card {
                 anchors.fill: parent
                 anchors.margins: 6
                 padding: 12
-                Material.elevation: 3
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -51,7 +50,7 @@ Item {
                         maximumLineCount: 2
                         elide: Text.ElideRight
                         font.pixelSize: 13
-                        color: Qt.tint(tile.series.color, "#99ffffff")
+                        color: Theme.muted
                         text: tile.name
                     }
                     Item { Layout.fillHeight: true }
@@ -61,15 +60,15 @@ Item {
                         fontSizeMode: Text.HorizontalFit
                         minimumPixelSize: 18
                         font.pixelSize: 46
-                        font.bold: true
+                        font.weight: Font.Medium
+                        font.features: { "tnum": 1 }
                         color: tile.series.color
                         text: tile.series.valueText
                     }
                     Label {
                         Layout.alignment: Qt.AlignRight
                         font.pixelSize: 13
-                        color: tile.series.color
-                        opacity: 0.75
+                        color: Theme.muted
                         text: tile.unit
                     }
                 }

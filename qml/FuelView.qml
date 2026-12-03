@@ -28,15 +28,14 @@ Item {
         value: view.visible
     }
 
-    component Card: Pane {
+    component Section: Card {
         Layout.fillWidth: true
         padding: 14
-        Material.elevation: 2
     }
 
     component Title: Label {
         font.pixelSize: 16
-        font.bold: true
+        font.weight: Font.Medium
     }
 
     component Hint: Label {
@@ -68,7 +67,8 @@ Item {
             fontSizeMode: Text.HorizontalFit
             minimumPixelSize: 14
             font.pixelSize: 24
-            font.bold: true
+            font.weight: Font.Medium
+            font.features: { "tnum": 1 }
             text: stat.value
         }
     }
@@ -147,7 +147,7 @@ Item {
             spacing: 12
 
             // Now ------------------------------------------------------------
-            Card {
+            Section {
                 ColumnLayout {
                     anchors.fill: parent
                     spacing: 2
@@ -160,7 +160,8 @@ Item {
                         spacing: 8
                         Label {
                             font.pixelSize: 56
-                            font.bold: true
+                            font.weight: Font.Medium
+                            font.features: { "tnum": 1 }
                             color: view.fuel.hasNow ? Material.accent : Material.hintTextColor
                             text: view.fuel.nowValue
                         }
@@ -186,7 +187,7 @@ Item {
             }
 
             // Measurement ----------------------------------------------------
-            Card {
+            Section {
                 ColumnLayout {
                     anchors.fill: parent
                     spacing: 10
@@ -213,7 +214,7 @@ Item {
                     Button {
                         Layout.fillWidth: true
                         highlighted: true
-                        Material.accent: view.fuel.tripRunning ? Material.Red : Material.Teal
+                        Material.accent: view.fuel.tripRunning ? Material.Red : Theme.accent
                         text: view.fuel.tripRunning ? qsTr("Stop measurement") : qsTr("Start measurement")
                         onClicked: view.fuel.tripRunning ? view.fuel.stopTrip() : view.fuel.startTrip()
                     }
@@ -221,7 +222,7 @@ Item {
             }
 
             // This drive -----------------------------------------------------
-            Card {
+            Section {
                 visible: view.fuel.connected
 
                 ColumnLayout {
@@ -245,7 +246,7 @@ Item {
             }
 
             // Drives ---------------------------------------------------------
-            Card {
+            Section {
                 visible: view.drives.length > 0
 
                 ColumnLayout {
@@ -278,7 +279,7 @@ Item {
             }
 
             // Total ----------------------------------------------------------
-            Card {
+            Section {
                 ColumnLayout {
                     anchors.fill: parent
                     spacing: 10
@@ -308,7 +309,7 @@ Item {
             }
 
             // Earlier measurements -------------------------------------------
-            Card {
+            Section {
                 visible: view.pastTrips.length > 0
 
                 ColumnLayout {
@@ -335,7 +336,7 @@ Item {
             }
 
             // Settings -------------------------------------------------------
-            Card {
+            Section {
                 ColumnLayout {
                     anchors.fill: parent
                     spacing: 6
@@ -350,6 +351,7 @@ Item {
                             text: qsTr("Fuel")
                         }
                         ComboBox {
+                            popup.Material.background: Theme.card
                             model: [qsTr("Petrol"), qsTr("Diesel"), qsTr("LPG")]
                             currentIndex: view.fuel.fuelType
                             onActivated: (index) => view.fuel.fuelType = index
@@ -425,6 +427,7 @@ Item {
 
     Dialog {
         id: resetDialog
+        Material.background: Theme.card
         parent: Overlay.overlay
         anchors.centerIn: parent
         width: Math.min(parent.width - 32, 420) // the overlay
@@ -443,6 +446,7 @@ Item {
 
     Dialog {
         id: clearDrivesDialog
+        Material.background: Theme.card
         parent: Overlay.overlay
         anchors.centerIn: parent
         width: Math.min(parent.width - 32, 420) // the overlay
@@ -460,6 +464,7 @@ Item {
 
     Dialog {
         id: clearDialog
+        Material.background: Theme.card
         parent: Overlay.overlay
         anchors.centerIn: parent
         width: Math.min(parent.width - 32, 420) // the overlay

@@ -26,7 +26,7 @@ Page {
                 leftPadding: 16
                 text: qsTr("OBD Reader")
                 font.pixelSize: 20
-                font.bold: true
+                font.weight: Font.Medium
             }
             ToolButton {
                 text: qsTr("Settings")
@@ -65,10 +65,9 @@ Page {
             }
 
             // Bluetooth -------------------------------------------------------
-            Pane {
+            Card {
                 Layout.fillWidth: true
                 visible: ObdSession.bluetoothAvailable
-                Material.elevation: 2
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -77,7 +76,7 @@ Page {
                     Label {
                         text: qsTr("Bluetooth adapter")
                         font.pixelSize: 16
-                        font.bold: true
+                        font.weight: Font.Medium
                     }
 
                     Button {
@@ -153,9 +152,8 @@ Page {
             }
 
             // Wi-Fi ----------------------------------------------------------
-            Pane {
+            Card {
                 Layout.fillWidth: true
-                Material.elevation: 2
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -164,7 +162,7 @@ Page {
                     Label {
                         text: qsTr("Wi-Fi adapter")
                         font.pixelSize: 16
-                        font.bold: true
+                        font.weight: Font.Medium
                     }
                     Label {
                         Layout.fillWidth: true
@@ -198,9 +196,8 @@ Page {
             }
 
             // Demo -----------------------------------------------------------
-            Pane {
+            Card {
                 Layout.fillWidth: true
-                Material.elevation: 2
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -209,7 +206,7 @@ Page {
                     Label {
                         text: qsTr("No car nearby?")
                         font.pixelSize: 16
-                        font.bold: true
+                        font.weight: Font.Medium
                     }
                     Button {
                         text: qsTr("Start the demo car")
@@ -219,9 +216,8 @@ Page {
             }
 
             // Fuel -----------------------------------------------------------
-            Pane {
+            Card {
                 Layout.fillWidth: true
-                Material.elevation: 2
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -230,7 +226,7 @@ Page {
                     Label {
                         text: qsTr("Fuel consumption")
                         font.pixelSize: 16
-                        font.bold: true
+                        font.weight: Font.Medium
                     }
                     Label {
                         Layout.fillWidth: true
@@ -249,9 +245,8 @@ Page {
             }
 
             // Recordings -----------------------------------------------------
-            Pane {
+            Card {
                 Layout.fillWidth: true
-                Material.elevation: 2
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -260,7 +255,7 @@ Page {
                     Label {
                         text: qsTr("Recordings")
                         font.pixelSize: 16
-                        font.bold: true
+                        font.weight: Font.Medium
                     }
                     Label {
                         Layout.fillWidth: true

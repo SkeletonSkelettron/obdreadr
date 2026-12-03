@@ -84,15 +84,14 @@ Item {
                 Layout.fillWidth: true
                 Layout.topMargin: 8
                 visible: item.firstOfMonitor
-                font.bold: true
+                font.weight: Font.Medium
                 color: "#90CAF9"
                 text: item.modelData.monitor
             }
 
-            Pane {
+            Card {
                 Layout.fillWidth: true
                 padding: 12
-                Material.elevation: 2
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -107,7 +106,7 @@ Item {
                             text: item.modelData.test
                         }
                         Label {
-                            font.bold: true
+                            font.weight: Font.Medium
                             font.pixelSize: 16
                             color: item.statusColor
                             text: item.modelData.value

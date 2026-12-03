@@ -22,7 +22,7 @@ Page {
             }
             Label {
                 Layout.fillWidth: true
-                font.bold: true
+                font.weight: Font.Medium
                 text: qsTr("Adapter log")
             }
         }

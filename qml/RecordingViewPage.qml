@@ -31,7 +31,7 @@ Page {
             Label {
                 Layout.fillWidth: true
                 elide: Text.ElideRight
-                font.bold: true
+                font.weight: Font.Medium
                 text: viewer.title !== "" ? viewer.title : qsTr("Recording")
             }
         }
@@ -61,12 +61,11 @@ Page {
                 text: viewer.error
             }
 
-            Pane {
+            Card {
                 Layout.fillWidth: true
                 Layout.bottomMargin: 10
                 visible: viewer.loaded
                 padding: 14
-                Material.elevation: 2
 
                 GridLayout {
                     anchors.fill: parent
@@ -94,7 +93,7 @@ Page {
                                 fontSizeMode: Text.HorizontalFit
                                 minimumPixelSize: 12
                                 font.pixelSize: 20
-                                font.bold: true
+                                font.weight: Font.Medium
                                 color: "#90CAF9"
                                 text: tile.modelData.value
                             }
@@ -104,7 +103,7 @@ Page {
             }
         }
 
-        delegate: Pane {
+        delegate: Card {
             id: card
 
             required property var modelData
@@ -113,7 +112,6 @@ Page {
             width: ListView.view.width - 24
             implicitHeight: expanded ? 320 : 180
             padding: 12
-            Material.elevation: 2
 
             ColumnLayout {
                 anchors.fill: parent
@@ -124,13 +122,12 @@ Page {
                     Label {
                         Layout.fillWidth: true
                         elide: Text.ElideRight
-                        color: Qt.tint(card.modelData.color, "#99ffffff")
+                        color: Theme.muted
                         text: card.modelData.name
                     }
                     Label {
                         font.pixelSize: 12
-                        color: card.modelData.color
-                        opacity: 0.8
+                        color: Theme.muted
                         text: card.modelData.unit
                     }
                 }

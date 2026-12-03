@@ -25,21 +25,20 @@ Page {
             }
             Label {
                 Layout.fillWidth: true
-                font.bold: true
+                font.weight: Font.Medium
                 text: qsTr("Settings")
             }
         }
     }
 
-    component Card: Pane {
+    component Section: Card {
         Layout.fillWidth: true
         padding: 14
-        Material.elevation: 2
     }
 
     component Title: Label {
         font.pixelSize: 16
-        font.bold: true
+        font.weight: Font.Medium
     }
 
     component Hint: Label {
@@ -65,7 +64,7 @@ Page {
             spacing: 12
 
             // Connection -----------------------------------------------------
-            Card {
+            Section {
                 ColumnLayout {
                     anchors.fill: parent
                     spacing: 0
@@ -115,7 +114,7 @@ Page {
             }
 
             // Car Bluetooth reminder -----------------------------------------
-            Card {
+            Section {
                 visible: ObdSession.backgroundSupported
 
                 ColumnLayout {
@@ -146,7 +145,7 @@ Page {
             }
 
             // Recording ------------------------------------------------------
-            Card {
+            Section {
                 ColumnLayout {
                     anchors.fill: parent
                     spacing: 0
@@ -167,7 +166,7 @@ Page {
             }
 
             // Alerts ---------------------------------------------------------
-            Card {
+            Section {
                 ColumnLayout {
                     anchors.fill: parent
                     spacing: 0
@@ -206,7 +205,7 @@ Page {
             }
 
             // Custom sensors ---------------------------------------------------
-            Card {
+            Section {
                 ColumnLayout {
                     anchors.fill: parent
                     spacing: 6
@@ -225,7 +224,7 @@ Page {
             }
 
             // Language ---------------------------------------------------------
-            Card {
+            Section {
                 ColumnLayout {
                     anchors.fill: parent
                     spacing: 6
@@ -235,6 +234,7 @@ Page {
                     }
                     ComboBox {
                         id: languageBox
+                        popup.Material.background: Theme.card
                         readonly property var codes: ["", "en", "ka"]
                         Layout.fillWidth: true
                         // The language names stay as they are in every language.
@@ -249,6 +249,7 @@ Page {
 
     Dialog {
         id: reminderDialog
+        Material.background: Theme.card
         parent: Overlay.overlay
         anchors.centerIn: parent
         width: Math.min(parent.width - 32, 420) // the overlay

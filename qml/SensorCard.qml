@@ -4,7 +4,7 @@ import QtQuick.Controls.Material
 import QtQuick.Layouts
 import ObdReadr
 
-Pane {
+Card {
     id: card
 
     required property string name
@@ -17,7 +17,6 @@ Pane {
 
     implicitHeight: expanded ? 340 : 180
     padding: 12
-    Material.elevation: 3
 
     Behavior on implicitHeight {
         NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
@@ -38,7 +37,7 @@ Pane {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     font.pixelSize: 14
-                    color: Qt.tint(card.sensorColor, "#99ffffff")
+                    color: Theme.muted
                     text: card.name
                 }
                 Label {
@@ -49,7 +48,8 @@ Pane {
             }
             Label {
                 font.pixelSize: 28
-                font.bold: true
+                font.weight: Font.Medium
+                font.features: { "tnum": 1 } // digits of one width: no jumping
                 color: card.sensorColor
                 text: card.series ? card.series.valueText : "–"
             }
@@ -57,8 +57,7 @@ Pane {
                 Layout.alignment: Qt.AlignBottom
                 bottomPadding: 5
                 font.pixelSize: 14
-                color: card.sensorColor
-                opacity: 0.75
+                color: Theme.muted
                 text: card.unit
             }
         }

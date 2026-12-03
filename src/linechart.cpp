@@ -65,5 +65,5 @@ void LineChart::paint(QPainter *p)
         p->drawText(plot, Qt::AlignCenter, tr("waiting for data…"));
         return;
     }
-    drawLine(p, segments(visible, left, plot, axis.lo, axis.hi), m_lineColor, plot, 2, true);
+    drawLine(p, segments(visible, left, plot, axis.lo, axis.hi), m_lineColor, plot, 1.6, true);
 }

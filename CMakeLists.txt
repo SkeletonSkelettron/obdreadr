@@ -49,11 +49,16 @@ qt_add_executable(obdreadr
     src/overlaychart.h src/overlaychart.cpp
 )
 
+# Colours and sizes for every page, as the QML singleton Theme.
+set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+
 qt_add_qml_module(obdreadr
     URI ObdReadr
     VERSION 1.0
     QML_FILES
         qml/Main.qml
+        qml/Theme.qml
+        qml/Card.qml
         qml/ConnectPage.qml
         qml/DashboardPage.qml
         qml/SensorCard.qml

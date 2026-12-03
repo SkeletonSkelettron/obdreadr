@@ -56,7 +56,7 @@ Item {
                         Layout.fillWidth: true
                         elide: Text.ElideRight
                         font.pixelSize: 15
-                        color: Qt.tint(row.series.color, "#99ffffff")
+                        color: Theme.text
                         text: row.name
                     }
                     Label {
@@ -67,15 +67,15 @@ Item {
                 }
                 Label {
                     font.pixelSize: 24
-                    font.bold: true
+                    font.weight: Font.Medium
+                    font.features: { "tnum": 1 }
                     color: row.series.color
                     text: row.series.valueText
                 }
                 Label {
                     Layout.preferredWidth: 46
                     font.pixelSize: 13
-                    color: row.series.color
-                    opacity: 0.75
+                    color: Theme.muted
                     text: row.unit
                 }
             }

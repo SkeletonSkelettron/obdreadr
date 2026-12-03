@@ -48,7 +48,7 @@ Page {
                     Label {
                         Layout.fillWidth: true
                         elide: Text.ElideRight
-                        font.bold: true
+                        font.weight: Font.Medium
                         text: ObdSession.connectionName
                     }
                     Label {
@@ -81,6 +81,7 @@ Page {
 
                     Menu {
                         id: menu
+                        Material.background: Theme.card
                         y: parent.height
                         MenuItem {
                             text: qsTr("Charted sensors…")
@@ -171,8 +172,15 @@ Page {
 
         Pane {
             Layout.fillWidth: true
+            Layout.margins: 10
             visible: page.failed
-            Material.background: "#5c2b29"
+            Material.background: Theme.danger
+            background: Rectangle {
+                color: Theme.danger
+                radius: Theme.radius
+                border.width: 1
+                border.color: "#8A403C"
+            }
 
             ColumnLayout {
                 anchors.fill: parent

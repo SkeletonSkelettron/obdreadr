@@ -19,11 +19,10 @@ Item {
         anchors.margins: 8
         spacing: 6
 
-        Pane {
+        Card {
             Layout.fillWidth: true
             Layout.preferredHeight: Math.max(220, view.height * 0.55)
             padding: 8
-            Material.elevation: 3
 
             OverlayChart {
                 anchors.fill: parent
@@ -104,14 +103,14 @@ Item {
                     }
                     Label {
                         font.pixelSize: 18
-                        font.bold: true
+                        font.weight: Font.Medium
+                        font.features: { "tnum": 1 }
                         color: item.series.color
                         text: item.series.valueText
                     }
                     Label {
                         font.pixelSize: 12
-                        color: item.series.color
-                        opacity: 0.75
+                        color: Theme.muted
                         text: item.unit
                     }
                 }

@@ -23,7 +23,7 @@ Page {
             }
             Label {
                 Layout.fillWidth: true
-                font.bold: true
+                font.weight: Font.Medium
                 text: qsTr("Custom sensors")
             }
         }
@@ -60,7 +60,7 @@ Page {
             }
         }
 
-        delegate: Pane {
+        delegate: Card {
             id: item
 
             required property var modelData
@@ -69,7 +69,6 @@ Page {
             x: 12
             width: list.width - 24
             padding: 12
-            Material.elevation: 2
 
             RowLayout {
                 anchors.fill: parent
@@ -86,7 +85,7 @@ Page {
                     Label {
                         Layout.fillWidth: true
                         elide: Text.ElideRight
-                        font.bold: true
+                        font.weight: Font.Medium
                         color: "#90CAF9"
                         text: item.modelData.name + (item.modelData.unit !== "" ? "  [" + item.modelData.unit + "]" : "")
                     }
@@ -110,6 +109,7 @@ Page {
 
     Dialog {
         id: editor
+        Material.background: Theme.card
 
         property int index: -1
 

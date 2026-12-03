@@ -53,7 +53,8 @@ Item {
             Label {
                 Layout.alignment: Qt.AlignRight
                 font.pixelSize: 18
-                font.bold: true
+                font.weight: Font.Medium
+                font.features: { "tnum": 1 }
                 color: result.verdict !== "" ? view.colors[result.verdict] : Material.foreground
                 text: result.value !== "" ? result.value : "–"
             }
@@ -90,10 +91,9 @@ Item {
                 text: qsTr("Measures the battery while the engine starts: its voltage at rest, how far it drops while the starter turns, and whether the alternator charges afterwards. Switch the engine off and leave the ignition on, press Start, and start the engine when asked.")
             }
 
-            Pane {
+            Card {
                 Layout.fillWidth: true
                 padding: 16
-                Material.elevation: 3
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -104,7 +104,7 @@ Item {
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.Wrap
                         font.pixelSize: view.phase === "crank" ? 30 : 18
-                        font.bold: true
+                        font.weight: Font.Medium
                         color: view.phase === "crank" ? "#FFE082" : Material.foreground
                         text: view.phase === "resting" ? qsTr("Measuring the resting voltage… do not start yet")
                               : view.phase === "crank" ? qsTr("Start the engine now")
@@ -116,7 +116,7 @@ Item {
                         Layout.alignment: Qt.AlignHCenter
                         visible: view.testing && view.test.volts !== ""
                         font.pixelSize: 40
-                        font.bold: true
+                        font.weight: Font.Medium
                         color: "#90CAF9"
                         text: view.test.volts !== undefined ? view.test.volts : ""
                     }
@@ -138,11 +138,10 @@ Item {
                 }
             }
 
-            Pane {
+            Card {
                 Layout.fillWidth: true
                 visible: view.phase !== "idle"
                 padding: 14
-                Material.elevation: 2
 
                 ColumnLayout {
                     anchors.fill: parent

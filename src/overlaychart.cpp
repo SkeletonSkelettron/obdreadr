@@ -124,10 +124,10 @@ void OverlayChart::paint(QPainter *p)
         if (i == focus)
             continue;
         const Line &l = lines[i];
-        drawLine(p, segments(l.visible, left, plot, l.axis.lo, l.axis.hi), l.series->color(), plot, 2, false);
+        drawLine(p, segments(l.visible, left, plot, l.axis.lo, l.axis.hi), l.series->color(), plot, 1.6, false);
     }
     if (focus >= 0) {
         const Line &l = lines[focus];
-        drawLine(p, segments(l.visible, left, plot, l.axis.lo, l.axis.hi), l.series->color(), plot, 3, true);
+        drawLine(p, segments(l.visible, left, plot, l.axis.lo, l.axis.hi), l.series->color(), plot, 2.4, true);
     }
 }

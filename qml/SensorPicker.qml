@@ -10,6 +10,7 @@ import ObdReadr
 // "active" (Charts and Values tabs) or "pinned" (Overlay and Selected tabs).
 Drawer {
     id: picker
+    Material.background: Theme.card
 
     property string role: "active"
     property string title
@@ -33,7 +34,7 @@ Drawer {
             padding: 16
             bottomPadding: 4
             font.pixelSize: 18
-            font.bold: true
+            font.weight: Font.Medium
             text: picker.title
         }
         Label {

@@ -30,7 +30,7 @@ Page {
             }
             Label {
                 Layout.fillWidth: true
-                font.bold: true
+                font.weight: Font.Medium
                 text: qsTr("Recordings")
             }
         }
@@ -48,11 +48,10 @@ Page {
             width: list.width
             spacing: 0
 
-            Pane {
+            Card {
                 Layout.fillWidth: true
                 Layout.margins: 12
                 padding: 14
-                Material.elevation: 3
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -108,7 +107,7 @@ Page {
             }
         }
 
-        delegate: Pane {
+        delegate: Card {
             id: item
 
             required property var modelData
@@ -116,7 +115,6 @@ Page {
             x: 12
             width: list.width - 24
             padding: 12
-            Material.elevation: 2
 
             RowLayout {
                 anchors.fill: parent
@@ -134,7 +132,7 @@ Page {
                     Label {
                         Layout.fillWidth: true
                         elide: Text.ElideRight
-                        font.bold: true
+                        font.weight: Font.Medium
                         color: "#90CAF9"
                         text: item.modelData.title
                     }
@@ -190,6 +188,7 @@ Page {
 
     Dialog {
         id: deleteDialog
+        Material.background: Theme.card
 
         property string path
         property string name

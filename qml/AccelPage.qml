@@ -38,7 +38,7 @@ Page {
             }
             Label {
                 Layout.fillWidth: true
-                font.bold: true
+                font.weight: Font.Medium
                 text: qsTr("0–100 km/h")
             }
         }
@@ -67,7 +67,8 @@ Page {
         Label {
             Layout.alignment: Qt.AlignHCenter
             font.pixelSize: 96
-            font.bold: true
+            font.weight: Font.Medium
+            font.features: { "tnum": 1 }
             color: page.accel.state === "done" ? "#A5D6A7" : "#90CAF9"
             text: page.accel.state === "done" ? page.accel.t100.replace(" s", "") : page.accel.elapsed
         }
@@ -78,21 +79,20 @@ Page {
             text: page.speed && page.speed.hasValue ? page.speed.valueText + " km/h" : "– km/h"
         }
 
-        Pane {
+        Card {
             Layout.fillWidth: true
             padding: 14
-            Material.elevation: 2
 
             GridLayout {
                 anchors.fill: parent
                 columns: 2
                 rowSpacing: 8
                 Label { text: qsTr("0–60 km/h"); Layout.fillWidth: true }
-                Label { text: page.accel.t60 !== "" ? page.accel.t60 : "–"; font.bold: true; color: "#FFCC80" }
+                Label { text: page.accel.t60 !== "" ? page.accel.t60 : "–"; font.weight: Font.Medium; color: "#FFCC80" }
                 Label { text: qsTr("0–100 km/h"); Layout.fillWidth: true }
-                Label { text: page.accel.t100 !== "" ? page.accel.t100 : "–"; font.bold: true; color: "#A5D6A7" }
+                Label { text: page.accel.t100 !== "" ? page.accel.t100 : "–"; font.weight: Font.Medium; color: "#A5D6A7" }
                 Label { text: qsTr("Best 0–100 km/h"); Layout.fillWidth: true }
-                Label { text: page.accel.best100 !== "" ? page.accel.best100 : "–"; font.bold: true; color: "#CE93D8" }
+                Label { text: page.accel.best100 !== "" ? page.accel.best100 : "–"; font.weight: Font.Medium; color: "#CE93D8" }
             }
         }
 

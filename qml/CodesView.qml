@@ -32,10 +32,9 @@ Item {
             width: list.width
             padding: 12
 
-            Pane {
+            Card {
                 width: parent.width
                 padding: 14
-                Material.elevation: 3
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -85,7 +84,7 @@ Item {
             }
         }
 
-        delegate: Pane {
+        delegate: Card {
             id: codeItem
 
             required property var modelData
@@ -97,7 +96,6 @@ Item {
             x: 12
             width: list.width - 24
             padding: 12
-            Material.elevation: 2
 
             RowLayout {
                 anchors.fill: parent
@@ -106,7 +104,7 @@ Item {
                 Label {
                     Layout.alignment: Qt.AlignTop
                     font.pixelSize: 20
-                    font.bold: true
+                    font.weight: Font.Medium
                     font.family: "monospace"
                     color: codeItem.kindColor
                     text: codeItem.modelData.code
@@ -132,7 +130,7 @@ Item {
                         visible: codeItem.hasFrame
                         wrapMode: Text.Wrap
                         font.pixelSize: 12
-                        font.bold: true
+                        font.weight: Font.Medium
                         color: "#90CAF9"
                         text: qsTr("Freeze frame: the engine when the code was stored")
                     }
@@ -151,7 +149,7 @@ Item {
                             }
                             Label {
                                 font.pixelSize: 12
-                                font.bold: true
+                                font.weight: Font.Medium
                                 color: "#90CAF9"
                                 text: frameRow.modelData.value
                             }
@@ -173,6 +171,7 @@ Item {
 
     Dialog {
         id: confirm
+        Material.background: Theme.card
         parent: Overlay.overlay
         anchors.centerIn: parent
         width: Math.min(page.width - 32, 420)
