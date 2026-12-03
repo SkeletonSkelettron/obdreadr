@@ -7,10 +7,7 @@ order, one at a time, keeping the build, the tests and `all_qmllint` clean
 after each, and tick them off here as they land. The previous batch (v0.5.0)
 is in git history (`git show 2a7de24:PLAN.md`).
 
-**No release.** Master is at 0.6.0 (the "Release 0.6.0" commit is pushed,
-CI green, the continuous APK has it) but the owner said not to tag it. Tag
-or bump only when the owner asks; by then these features may be in, so
-it may become v0.7.0.
+**Released as v1.0.0** (3 Dec 2026) with items 1–6; item 7 was dropped.
 
 The owner's car and data, for checking designs against: 2.0 l petrol, CAN,
 smart charging, an adapter that takes two PIDs per request (see CLAUDE.md,
@@ -141,7 +138,9 @@ Fuel estimates).
   (`fuel/correction`) if they have one.
 - Tests with synthetic readings.
 
-## 7. Make-specific sensors (mode 22 presets) — last
+## 7. Make-specific sensors (mode 22 presets) — dropped
+
+The owner dropped this on 3 Dec 2026. Kept here in case it comes back.
 
 Custom sensors already work (`src/customsensors.*`, mode 22 with a header).
 The car's make is now known (Car tab, VIN).

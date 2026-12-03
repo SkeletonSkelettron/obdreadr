@@ -12,11 +12,9 @@ English with a Georgian translation (see Translation below).
 
 ## Status
 
-**Work in progress: [PLAN.md](PLAN.md)** lists the next batch of features the
-owner asked for (3 Dec 2026: battery check at every start, fault code
-history, report for a mechanic, service reminders, driving style, fuel
-cut-off, mode 22 presets), in order, with the design worked out. Read it
-first and tick items off there as they land.
+[PLAN.md](PLAN.md) holds the last batch the owner asked for (3 Dec 2026),
+with the design of each item: all done in v1.0.0 except the mode 22
+presets, which the owner dropped. New batches go there the same way.
 
 Released: v0.2.0 (colors, four views, fault codes, CSV recording/export),
 v0.3.0 (Diagnostics: health checks, readiness, mode 06), v0.4.0 (Fuel
@@ -28,10 +26,11 @@ charging check and alert), v0.5.2 (shorter combined requests, response
 counts), v0.5.3 (Faster requests setting that turns itself off, unplug
 hint for a silent adapter), v0.5.4 (combined requests settle on as
 many PIDs as the adapter answers), v0.5.5 (low fuel alert by a
-minute's average). Master is at 0.6.0 (graphite restyle, fault code
-lookup by make with a web search, Car tab with VIN decoding and mode 09):
-the "Release 0.6.0" commit is pushed and CI is green, but it is not
-tagged, since the owner said not to release it yet. Every push to
+minute's average) and v1.0.0 (3 Dec 2026: the graphite restyle, fault
+code lookup by make, the Car tab, then PLAN.md's batch: battery check at
+every start, fault code history, report for a mechanic, service
+reminders, driving style, fuel cut-off in the fuel estimate; 0.6.0 was
+never tagged). Every push to
 `master` also refreshes the rolling "continuous" pre-release, which the owner
 installs on the phone from
 `https://github.com/SkeletonSkelettron/obdreadr/releases/download/continuous/obdreadr-arm64-v8a.apk`.
@@ -371,8 +370,10 @@ cmake --build build-android --target apk
 On the owner's work PC Qt for Android is not installed and AppLocker blocks
 running the built executables, so there only the desktop compile and the QML
 lint were run locally; the tests and the APK came from CI. The home PC
-(Ubuntu) has the distribution's Qt 6.10 dev packages, cmake and ninja, so the
-desktop build, the tests and the QML lint run there; no Android toolchain.
+(Ubuntu) has the distribution's Qt 6.10 dev packages, cmake and ninja, and
+since 3 Dec 2026 `qt6-l10n-tools` and `qt6-tools-dev` (lupdate, lrelease and
+the LinguistTools CMake package), so the desktop build, the tests, the QML
+lint and the translations run there; no Android toolchain.
 
 QML conventions: `pragma ComponentBehavior: Bound`, delegates with `required`
 properties, ids qualified — that keeps `all_qmllint` clean. Dialogs use

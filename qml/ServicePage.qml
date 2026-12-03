@@ -41,6 +41,8 @@ Page {
         model: ObdSession.serviceItems
         currentIndex: -1 // no jumping to an item when the list changes
         ScrollIndicator.vertical: ScrollIndicator {}
+        // The header grows once laid out; start at its top.
+        Component.onCompleted: Qt.callLater(list.positionViewAtBeginning)
 
         header: ColumnLayout {
             width: list.width
@@ -131,17 +133,20 @@ Page {
                     }
                     Label {
                         Layout.fillWidth: true
-                        elide: Text.ElideRight
+                        wrapMode: Text.Wrap
                         font.weight: Font.Medium
                         text: item.modelData.name
                     }
-                    Label {
-                        font.pixelSize: 12
-                        color: Theme.muted
-                        text: [item.modelData.everyKm > 0 ? qsTr("every %1 km").arg(item.modelData.everyKm.toLocaleString(Qt.locale(), "f", 0)) : "",
-                               item.modelData.everyMonths > 0 ? qsTr("every %n month(s)", "", item.modelData.everyMonths) : ""]
-                              .filter(part => part !== "").join(" · ")
-                    }
+                }
+                Label {
+                    Layout.fillWidth: true
+                    leftPadding: 22
+                    wrapMode: Text.Wrap
+                    font.pixelSize: 12
+                    color: Theme.muted
+                    text: [item.modelData.everyKm > 0 ? qsTr("every %1 km").arg(item.modelData.everyKm.toLocaleString(Qt.locale(), "f", 0)) : "",
+                           item.modelData.everyMonths > 0 ? qsTr("every %n month(s)", "", item.modelData.everyMonths) : ""]
+                          .filter(part => part !== "").join(" · ")
                 }
                 Label {
                     Layout.fillWidth: true

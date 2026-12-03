@@ -138,8 +138,16 @@
         <translation>სუსტი</translation>
     </message>
     <message>
-        <source>Measures the battery while the engine starts: its voltage at rest, how far it drops while the starter turns, and whether the alternator charges afterwards. Switch the engine off and leave the ignition on, press Start, and start the engine when asked.</source>
-        <translation>ამოწმებს აკუმულატორს ძრავის დაქოქვისას: ძაბვას მოსვენებულ მდგომარეობაში, რამდენად ეცემა სტარტერის ტრიალისას და იმუხტება თუ არა მერე. ჩააქრეთ ძრავი, ანთება დატოვეთ ჩართული, დააჭირეთ „დაწყებას“ და დაქოქეთ, როცა მოგთხოვთ.</translation>
+        <source>Measures the battery while the engine starts: its voltage at rest, how far it drops while the starter turns, and whether the alternator charges afterwards. This happens by itself at every start while the app is connected with the engine off (connect before you turn the key), and each start is kept below. To test now, switch the engine off and leave the ignition on, press Start, and start the engine when asked.</source>
+        <translation>ამოწმებს აკუმულატორს ძრავის დაქოქვისას: ძაბვას მოსვენებულ მდგომარეობაში, რამდენად ეცემა სტარტერის ტრიალისას და იმუხტება თუ არა მერე. ეს ყოველ დაქოქვაზე თავისით ხდება, თუ აპი ჩამქრალ ძრავთან არის დაკავშირებული (დაუკავშირდით გასაღების გადატრიალებამდე), და ყოველი დაქოქვა ქვემოთ ინახება. ახლავე შესამოწმებლად ჩააქრეთ ძრავი, ანთება დატოვეთ ჩართული, დააჭირეთ „დაწყებას“ და დაქოქეთ, როცა მოგთხოვთ.</translation>
+    </message>
+    <message>
+        <source>Engine off: measuring the battery at rest…</source>
+        <translation>ძრავი ჩამქრალია: აკუმულატორი იზომება მოსვენებულ მდგომარეობაში…</translation>
+    </message>
+    <message>
+        <source>Waiting for the start: it will be measured</source>
+        <translation>ველოდები დაქოქვას: ის გაიზომება</translation>
     </message>
     <message>
         <source>Measuring the resting voltage… do not start yet</source>
@@ -197,6 +205,50 @@
         <source>5–10 s after the start. 13.5–14.8 V means the alternator charges.</source>
         <translation>დაქოქვიდან 5–10 წამში. 13.5–14.8 V ნიშნავს, რომ გენერატორი მუხტავს.</translation>
     </message>
+    <message>
+        <source>Every start</source>
+        <translation>ყოველი დაქოქვა</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>გასუფთავება</translation>
+    </message>
+    <message>
+        <source>cold engine</source>
+        <translation>ცივი ძრავი</translation>
+    </message>
+    <message>
+        <source>warm engine</source>
+        <translation>თბილი ძრავი</translation>
+    </message>
+    <message>
+        <source>by itself</source>
+        <translation>თავისით</translation>
+    </message>
+    <message>
+        <source>test</source>
+        <translation>ტესტი</translation>
+    </message>
+    <message>
+        <source>rest</source>
+        <translation>მოსვენება</translation>
+    </message>
+    <message>
+        <source>crank</source>
+        <translation>დაქოქვა</translation>
+    </message>
+    <message>
+        <source>charge</source>
+        <translation>დამუხტვა</translation>
+    </message>
+    <message>
+        <source>Clear the battery history?</source>
+        <translation>წავშალო აკუმულატორის ისტორია?</translation>
+    </message>
+    <message>
+        <source>Every measured start is deleted.</source>
+        <translation>ყველა გაზომილი დაქოქვა წაიშლება.</translation>
+    </message>
 </context>
 <context>
     <name>BigValuesView</name>
@@ -211,6 +263,28 @@
     <message>
         <source>Choose sensors</source>
         <translation>სენსორების არჩევა</translation>
+    </message>
+</context>
+<context>
+    <name>BleTransport</name>
+    <message>
+        <source>Bluetooth LE error</source>
+        <translation>Bluetooth LE-ის შეცდომა</translation>
+    </message>
+    <message>
+        <source>No serial (ELM327) service found on this BLE device</source>
+        <translation>ამ BLE მოწყობილობაზე სერიული (ELM327) სერვისი ვერ მოიძებნა</translation>
+    </message>
+    <message>
+        <source>Bluetooth LE service error %1</source>
+        <translation>Bluetooth LE სერვისის შეცდომა %1</translation>
+    </message>
+</context>
+<context>
+    <name>BtClassicTransport</name>
+    <message>
+        <source>Bluetooth error</source>
+        <translation>Bluetooth-ის შეცდომა</translation>
     </message>
 </context>
 <context>
@@ -381,6 +455,14 @@
         <translation>კოდების წაშლა…</translation>
     </message>
     <message>
+        <source>History…</source>
+        <translation>ისტორია…</translation>
+    </message>
+    <message>
+        <source>Report for a mechanic…</source>
+        <translation>ანგარიში ხელოსნისთვის…</translation>
+    </message>
+    <message>
         <source>Look up a code, e.g. P0420</source>
         <translation>კოდის ძებნა, მაგ. P0420</translation>
     </message>
@@ -411,6 +493,61 @@ Switch the engine off and leave the ignition on.</source>
         <translation>ეს ჩააქრობს Check Engine-ს და წაშლის შენახულ კოდებს და მათ freeze frame მონაცემებს. მზადყოფნის მონიტორებიც განულდება, ამიტომ ტექდათვალიერებამდე მანქანას ცოტა სიარული დასჭირდება. თუ გაუმართაობა ისევ არის, კოდი დაბრუნდება.
 
 ჩააქრეთ ძრავი და ანთება დატოვეთ ჩართული.</translation>
+    </message>
+    <message>
+        <source>Fault code history</source>
+        <translation>შეცდომის კოდების ისტორია</translation>
+    </message>
+    <message>
+        <source>Clear history</source>
+        <translation>ისტორიის წაშლა</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>დახურვა</translation>
+    </message>
+    <message>
+        <source>Every read of this car&apos;s codes, also those the app made by itself when the check engine light came on. Distances come from the car&apos;s own counter since the codes were cleared when it has one, else from what the app measured while connected.</source>
+        <translation>ამ მანქანის კოდების ყოველი წაკითხვა, მათ შორის ის, რაც აპმა თავისით გააკეთა Check Engine-ის ანთებისას. მანძილი მანქანის მრიცხველიდან არის (კოდების წაშლის შემდეგ), თუ მანქანას აქვს, თორემ იმით, რაც აპმა დაკავშირებისას გაზომა.</translation>
+    </message>
+    <message>
+        <source>stored</source>
+        <translation>შენახული</translation>
+    </message>
+    <message>
+        <source>pending</source>
+        <translation>მოლოდინში</translation>
+    </message>
+    <message>
+        <source>permanent</source>
+        <translation>მუდმივი</translation>
+    </message>
+    <message numerus="yes">
+        <source>First seen %1, last %2, seen %n time(s)</source>
+        <translation>
+            <numerusform>პირველად %1, ბოლოს %2, ნანახია %n-ჯერ</numerusform>
+            <numerusform>პირველად %1, ბოლოს %2, ნანახია %n-ჯერ</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Cleared %1</source>
+        <translation>წაიშალა %1</translation>
+    </message>
+    <message>
+        <source>Cleared %1, came back</source>
+        <translation>წაიშალა %1, დაბრუნდა</translation>
+    </message>
+    <message>
+        <source>Cleared %1, came back after %2</source>
+        <translation>წაიშალა %1, დაბრუნდა %2-ის შემდეგ</translation>
+    </message>
+    <message>
+        <source>Clear the code history?</source>
+        <translation>წავშალო კოდების ისტორია?</translation>
+    </message>
+    <message>
+        <source>This car&apos;s code history is deleted. The codes in the car stay.</source>
+        <translation>ამ მანქანის კოდების ისტორია წაიშლება. კოდები მანქანაში დარჩება.</translation>
     </message>
 </context>
 <context>
@@ -493,6 +630,14 @@ Switch the engine off and leave the ignition on.</source>
     <message>
         <source>Fuel…</source>
         <translation>საწვავი…</translation>
+    </message>
+    <message>
+        <source>Service</source>
+        <translation>სერვისი</translation>
+    </message>
+    <message>
+        <source>Service reminders…</source>
+        <translation>სერვისის შეხსენებები…</translation>
     </message>
     <message>
         <source>Recordings</source>
@@ -635,6 +780,10 @@ Switch the engine off and leave the ignition on.</source>
         <translation>ჩანაწერები…</translation>
     </message>
     <message>
+        <source>Report…</source>
+        <translation>ანგარიში…</translation>
+    </message>
+    <message>
         <source>0–100 km/h timer…</source>
         <translation>0–100 კმ/სთ ტაიმერი…</translation>
     </message>
@@ -761,6 +910,10 @@ Switch the engine off and leave the ignition on.</source>
         <translation>გასაზომად დაუკავშირდით მანქანას. გაზომვა და ჯამი იქიდან გაგრძელდება, სადაც გაჩერდა.</translation>
     </message>
     <message>
+        <source>Coasting with the fuel cut off counts no fuel.</source>
+        <translation>გაზის გარეშე გორვისას, როცა ძრავი საწვავს თიშავს, საწვავი არ ითვლება.</translation>
+    </message>
+    <message>
         <source>Fuel rate reported by the engine (PID 5E).</source>
         <translation>ხარჯი, რომელსაც ძრავი აწვდის (PID 5E).</translation>
     </message>
@@ -803,6 +956,28 @@ Switch the engine off and leave the ignition on.</source>
     <message>
         <source>since %1</source>
         <translation>%1-დან</translation>
+    </message>
+    <message>
+        <source>idle %1 min</source>
+        <translation>უქმად %1 წთ</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n harsh acceleration(s)</source>
+        <translation>
+            <numerusform>%n მკვეთრი აჩქარება</numerusform>
+            <numerusform>%n მკვეთრი აჩქარება</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n harsh braking(s)</source>
+        <translation>
+            <numerusform>%n მკვეთრი დამუხრუჭება</numerusform>
+            <numerusform>%n მკვეთრი დამუხრუჭება</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 % over 120 km/h</source>
+        <translation>%1 % 120 კმ/სთ-ზე მეტი სიჩქარით</translation>
     </message>
     <message>
         <source>Now %1 %2 · %3 km/h</source>
@@ -1695,6 +1870,10 @@ Switch the engine off and leave the ignition on.</source>
         <translation>აკუმულატორის ტესტი დაიწყო</translation>
     </message>
     <message>
+        <source>Engine off: the next start will be measured</source>
+        <translation>ძრავი ჩამქრალია: შემდეგი დაქოქვა გაიზომება</translation>
+    </message>
+    <message>
         <source>Cancelled.</source>
         <translation>გაუქმდა.</translation>
     </message>
@@ -1705,6 +1884,10 @@ Switch the engine off and leave the ignition on.</source>
     <message>
         <source>The engine did not start within a minute, so only the resting voltage was measured.</source>
         <translation>ძრავი წუთში არ დაიქოქა, ამიტომ მხოლოდ მოსვენებული ძაბვა გაიზომა.</translation>
+    </message>
+    <message>
+        <source>Measured by itself at the start. Readings come a few times a second, so the real lowest voltage may be a little lower.</source>
+        <translation>გაიზომა თავისით დაქოქვისას. ჩვენებები წამში რამდენჯერმე მოდის, ამიტომ ნამდვილი უმცირესი ძაბვა შეიძლება ცოტა უფრო დაბალი იყოს.</translation>
     </message>
     <message>
         <source>Readings come a few times a second, so the real lowest voltage while cranking may be a little lower.</source>
@@ -1911,6 +2094,10 @@ Switch the engine off and leave the ignition on.</source>
         <translation>არცერთი</translation>
     </message>
     <message>
+        <source>Open Diagnostics for the freeze frame and history.</source>
+        <translation>Freeze frame-ისა და ისტორიისთვის გახსენით დიაგნოსტიკა.</translation>
+    </message>
+    <message>
         <source>Check engine light ON</source>
         <translation>Check Engine ანთია</translation>
     </message>
@@ -2000,6 +2187,134 @@ Switch the engine off and leave the ignition on.</source>
         <source>Reconnecting in %1 s</source>
         <translation>თავიდან დაკავშირება %1 წამში</translation>
     </message>
+    <message>
+        <source>A cold start cranked down to %1 V. Have the battery tested before it fails to start the car.</source>
+        <translation>ცივ ძრავზე დაქოქვისას ძაბვა %1 V-მდე დაეცა. შეამოწმეთ აკუმულატორი, სანამ მანქანას ვეღარ დაქოქავს.</translation>
+    </message>
+    <message>
+        <source>The battery rested at %1 V before the start: it is weak or discharged. Have it tested.</source>
+        <translation>დაქოქვამდე აკუმულატორი %1 V-ზე იყო: სუსტია ან დაცლილია. შეამოწმეთ.</translation>
+    </message>
+    <message>
+        <source>Battery weak</source>
+        <translation>აკუმულატორი სუსტია</translation>
+    </message>
+    <message>
+        <source>%1 km</source>
+        <translation>%1 კმ</translation>
+    </message>
+    <message>
+        <source>Preparing the report…</source>
+        <translation>ანგარიში მზადდება…</translation>
+    </message>
+    <message>
+        <source>Car report %1</source>
+        <translation>მანქანის ანგარიში %1</translation>
+    </message>
+    <message>
+        <source>Choose where to send the report.</source>
+        <translation>აირჩიეთ, სად გაიგზავნოს ანგარიში.</translation>
+    </message>
+    <message>
+        <source>The report is copied to the clipboard.</source>
+        <translation>ანგარიში ბუფერში დაკოპირდა.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Report made (%n line(s))</source>
+        <translation>
+            <numerusform>ანგარიში მზადაა (%n სტრიქონი)</numerusform>
+            <numerusform>ანგარიში მზადაა (%n სტრიქონი)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1: first seen %2, last %3, seen %n time(s)</source>
+        <translation>
+            <numerusform>%1: პირველად %2, ბოლოს %3, ნანახია %n-ჯერ</numerusform>
+            <numerusform>%1: პირველად %2, ბოლოს %3, ნანახია %n-ჯერ</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>cleared %1</source>
+        <translation>წაიშალა %1</translation>
+    </message>
+    <message>
+        <source>cleared %1, came back</source>
+        <translation>წაიშალა %1, დაბრუნდა</translation>
+    </message>
+    <message>
+        <source>cleared %1, came back after %2</source>
+        <translation>წაიშალა %1, დაბრუნდა %2-ის შემდეგ</translation>
+    </message>
+    <message>
+        <source>complete</source>
+        <translation>დასრულებულია</translation>
+    </message>
+    <message>
+        <source>not complete</source>
+        <translation>არ არის დასრულებული</translation>
+    </message>
+    <message>
+        <source>%1: at rest %2, cranking %3, charging %4%5</source>
+        <translation>%1: მოსვენებულ მდგომარეობაში %2, დაქოქვისას %3, დამუხტვა %4%5</translation>
+    </message>
+    <message>
+        <source> (cold engine)</source>
+        <translation> (ცივი ძრავი)</translation>
+    </message>
+    <message>
+        <source> (warm engine)</source>
+        <translation> (თბილი ძრავი)</translation>
+    </message>
+    <message>
+        <source>Not known when it was last done: set it with Edit.</source>
+        <translation>უცნობია, ბოლოს როდის გაკეთდა: მიუთითეთ „რედაქტირებით“.</translation>
+    </message>
+    <message>
+        <source>in %1 km</source>
+        <translation>%1 კმ-ში</translation>
+    </message>
+    <message>
+        <source>%1 km overdue</source>
+        <translation>%1 კმ-ით გადაცილებულია</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n day(s)</source>
+        <translation>
+            <numerusform>%n დღე</numerusform>
+            <numerusform>%n დღე</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n month(s)</source>
+        <translation>
+            <numerusform>%n თვე</numerusform>
+            <numerusform>%n თვე</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>in %1</source>
+        <translation>%1-ში</translation>
+    </message>
+    <message>
+        <source>%1 overdue</source>
+        <translation>%1-ით გადაცილებულია</translation>
+    </message>
+    <message>
+        <source>Give it a name.</source>
+        <translation>მიეცით სახელი.</translation>
+    </message>
+    <message>
+        <source>Give a distance, a number of months, or both.</source>
+        <translation>მიუთითეთ მანძილი, თვეების რაოდენობა ან ორივე.</translation>
+    </message>
+    <message>
+        <source>Write the date as year-month-day, e.g. 2026-12-03.</source>
+        <translation>თარიღი ჩაწერეთ ასე: წელი-თვე-დღე, მაგ. 2026-12-03.</translation>
+    </message>
+    <message>
+        <source>Service due</source>
+        <translation>სერვისის დროა</translation>
+    </message>
 </context>
 <context>
     <name>OverlayChart</name>
@@ -2029,6 +2344,10 @@ Switch the engine off and leave the ignition on.</source>
 </context>
 <context>
     <name>Pids</name>
+    <message>
+        <source>Fuel system status</source>
+        <translation>საწვავის სისტემის მდგომარეობა</translation>
+    </message>
     <message>
         <source>Engine load</source>
         <translation>ძრავის დატვირთვა</translation>
@@ -2585,6 +2904,22 @@ Switch the engine off and leave the ignition on.</source>
         <translation>ღირებულება</translation>
     </message>
     <message>
+        <source>Idling</source>
+        <translation>უქმად დგომა</translation>
+    </message>
+    <message>
+        <source>Harsh accelerations</source>
+        <translation>მკვეთრი აჩქარებები</translation>
+    </message>
+    <message>
+        <source>Harsh brakings</source>
+        <translation>მკვეთრი დამუხრუჭებები</translation>
+    </message>
+    <message>
+        <source>Over 120 km/h</source>
+        <translation>120 კმ/სთ-ზე მეტი</translation>
+    </message>
+    <message>
         <source>Top speed</source>
         <translation>მაქსიმალური სიჩქარე</translation>
     </message>
@@ -2675,6 +3010,136 @@ Switch the engine off and leave the ignition on.</source>
     </message>
 </context>
 <context>
+    <name>Report</name>
+    <message>
+        <source>OK</source>
+        <translation>კარგი</translation>
+    </message>
+    <message>
+        <source>Watch</source>
+        <translation>საყურადღებო</translation>
+    </message>
+    <message>
+        <source>Problem</source>
+        <translation>პრობლემა</translation>
+    </message>
+    <message>
+        <source>Waiting</source>
+        <translation>ველოდები</translation>
+    </message>
+    <message>
+        <source>No data</source>
+        <translation>მონაცემი არ არის</translation>
+    </message>
+    <message>
+        <source>Stored</source>
+        <translation>შენახული</translation>
+    </message>
+    <message>
+        <source>Pending</source>
+        <translation>მოლოდინში</translation>
+    </message>
+    <message>
+        <source>Permanent</source>
+        <translation>მუდმივი</translation>
+    </message>
+    <message>
+        <source>OBD Reader report, %1</source>
+        <translation>OBD Reader-ის ანგარიში, %1</translation>
+    </message>
+    <message>
+        <source>Car: %1</source>
+        <translation>მანქანა: %1</translation>
+    </message>
+    <message>
+        <source>not given</source>
+        <translation>არ არის მითითებული</translation>
+    </message>
+    <message>
+        <source>VIN: %1</source>
+        <translation>VIN: %1</translation>
+    </message>
+    <message>
+        <source>not read</source>
+        <translation>არ წაკითხულა</translation>
+    </message>
+    <message>
+        <source>Fault codes</source>
+        <translation>შეცდომის კოდები</translation>
+    </message>
+    <message>
+        <source>Check engine light: ON</source>
+        <translation>Check Engine: ანთია</translation>
+    </message>
+    <message>
+        <source>Check engine light: off</source>
+        <translation>Check Engine: ჩამქრალია</translation>
+    </message>
+    <message>
+        <source>Not read.</source>
+        <translation>არ წაკითხულა.</translation>
+    </message>
+    <message>
+        <source>No fault codes.</source>
+        <translation>შეცდომის კოდები არ არის.</translation>
+    </message>
+    <message>
+        <source>Freeze frame (%1):</source>
+        <translation>Freeze frame (%1):</translation>
+    </message>
+    <message>
+        <source>History:</source>
+        <translation>ისტორია:</translation>
+    </message>
+    <message>
+        <source>Readiness monitors</source>
+        <translation>მზადყოფნის მონიტორები</translation>
+    </message>
+    <message>
+        <source>Health checks</source>
+        <translation>ჯანმრთელობის შემოწმებები</translation>
+    </message>
+    <message>
+        <source>No data yet.</source>
+        <translation>მონაცემები ჯერ არ არის.</translation>
+    </message>
+    <message>
+        <source>Battery</source>
+        <translation>აკუმულატორი</translation>
+    </message>
+    <message>
+        <source>No test yet.</source>
+        <translation>ტესტი ჯერ არ ჩატარებულა.</translation>
+    </message>
+    <message>
+        <source>The car&apos;s own tests (mode 06)</source>
+        <translation>მანქანის საკუთარი ტესტები (mode 06)</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n result(s), all within their limits.</source>
+        <translation>
+            <numerusform>%n შედეგი, ყველა ნორმის ფარგლებში.</numerusform>
+            <numerusform>%n შედეგი, ყველა ნორმის ფარგლებში.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Control units</source>
+        <translation>მართვის ბლოკები</translation>
+    </message>
+    <message>
+        <source>Names:</source>
+        <translation>სახელები:</translation>
+    </message>
+    <message>
+        <source>Calibration IDs:</source>
+        <translation>კალიბრაციის ID-ები:</translation>
+    </message>
+    <message>
+        <source>Calibration verification numbers:</source>
+        <translation>კალიბრაციის შემოწმების ნომრები:</translation>
+    </message>
+</context>
+<context>
     <name>SensorPicker</name>
     <message>
         <source>VIN %1</source>
@@ -2691,6 +3156,135 @@ Switch the engine off and leave the ignition on.</source>
     <message>
         <source>%1 (no data)</source>
         <translation>%1 (მონაცემი არ არის)</translation>
+    </message>
+</context>
+<context>
+    <name>Service</name>
+    <message>
+        <source>Engine oil and filter</source>
+        <translation>ძრავის ზეთი და ფილტრი</translation>
+    </message>
+    <message>
+        <source>Air filter</source>
+        <translation>ჰაერის ფილტრი</translation>
+    </message>
+    <message>
+        <source>Spark plugs</source>
+        <translation>სანთლები</translation>
+    </message>
+    <message>
+        <source>Brake fluid</source>
+        <translation>სამუხრუჭე სითხე</translation>
+    </message>
+    <message>
+        <source>Coolant</source>
+        <translation>ანტიფრიზი</translation>
+    </message>
+</context>
+<context>
+    <name>ServicePage</name>
+    <message>
+        <source>Service reminders</source>
+        <translation>სერვისის შეხსენებები</translation>
+    </message>
+    <message>
+        <source>Odometer</source>
+        <translation>გარბენი</translation>
+    </message>
+    <message>
+        <source>%1 km</source>
+        <translation>%1 კმ</translation>
+    </message>
+    <message>
+        <source>Not known</source>
+        <translation>უცნობია</translation>
+    </message>
+    <message>
+        <source>From the car&apos;s own odometer, plus what the app measured since it last read it.</source>
+        <translation>მანქანის საკუთარი ოდომეტრიდან, პლუს რაც აპმა მისი ბოლო წაკითხვის შემდეგ გაზომა.</translation>
+    </message>
+    <message>
+        <source>The car does not report its odometer, so it is the reading you typed plus the distance the app measured since. Drives without the phone are missed: correct it now and then from the dashboard.</source>
+        <translation>მანქანა ოდომეტრს არ აწვდის, ამიტომ ეს თქვენ მიერ ჩაწერილი ჩვენებაა, პლუს რაც აპმა მას შემდეგ გაზომა. ტელეფონის გარეშე მგზავრობები არ ითვლება: დროდადრო შეასწორეთ ოდომეტრის მიხედვით.</translation>
+    </message>
+    <message>
+        <source>Dashboard reading, km</source>
+        <translation>ოდომეტრის ჩვენება, კმ</translation>
+    </message>
+    <message>
+        <source>Set</source>
+        <translation>დაყენება</translation>
+    </message>
+    <message>
+        <source>Add an item</source>
+        <translation>დამატება</translation>
+    </message>
+    <message>
+        <source>every %1 km</source>
+        <translation>ყოველ %1 კმ-ში</translation>
+    </message>
+    <message numerus="yes">
+        <source>every %n month(s)</source>
+        <translation>
+            <numerusform>ყოველ %n თვეში</numerusform>
+            <numerusform>ყოველ %n თვეში</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Last done: %1</source>
+        <translation>ბოლოს: %1</translation>
+    </message>
+    <message>
+        <source>Done today</source>
+        <translation>დღეს გაკეთდა</translation>
+    </message>
+    <message>
+        <source>Edit…</source>
+        <translation>რედაქტირება…</translation>
+    </message>
+    <message>
+        <source>New item</source>
+        <translation>ახალი პუნქტი</translation>
+    </message>
+    <message>
+        <source>Edit item</source>
+        <translation>პუნქტის რედაქტირება</translation>
+    </message>
+    <message>
+        <source>Name, e.g. Timing belt</source>
+        <translation>სახელი, მაგ. ღვედი</translation>
+    </message>
+    <message>
+        <source>Every … km</source>
+        <translation>ყოველ … კმ-ში</translation>
+    </message>
+    <message>
+        <source>Every … months</source>
+        <translation>ყოველ … თვეში</translation>
+    </message>
+    <message>
+        <source>Last done (either or both):</source>
+        <translation>ბოლოს გაკეთდა (ერთი ან ორივე):</translation>
+    </message>
+    <message>
+        <source>Date, e.g. 2026-12-03</source>
+        <translation>თარიღი, მაგ. 2026-12-03</translation>
+    </message>
+    <message>
+        <source>At km</source>
+        <translation>კმ-ზე</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>წაშლა</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>გაუქმება</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>შენახვა</translation>
     </message>
 </context>
 <context>
@@ -2782,6 +3376,21 @@ Switch the engine off and leave the ignition on.</source>
     <message>
         <source>Engine speed alert: off</source>
         <translation>ბრუნების გაფრთხილება: გამორთული</translation>
+    </message>
+    <message>
+        <source>Service reminders</source>
+        <translation>სერვისის შეხსენებები</translation>
+    </message>
+    <message numerus="yes">
+        <source>Oil, filters, spark plugs, brake fluid and coolant, by distance or months. %n due or due soon.</source>
+        <translation>
+            <numerusform>ზეთი, ფილტრები, სანთლები, სამუხრუჭე სითხე და ანტიფრიზი, მანძილით ან თვეებით. %n დროზეა ან მალე იქნება.</numerusform>
+            <numerusform>ზეთი, ფილტრები, სანთლები, სამუხრუჭე სითხე და ანტიფრიზი, მანძილით ან თვეებით. %n დროზეა ან მალე იქნება.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Service reminders…</source>
+        <translation>სერვისის შეხსენებები…</translation>
     </message>
     <message>
         <source>Custom sensors</source>

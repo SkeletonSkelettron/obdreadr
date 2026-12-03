@@ -312,9 +312,10 @@ Item {
                                        start.modelData.auto ? qsTr("by itself") : qsTr("test")]
                                       .filter(part => part !== "").join(" · ")
                             }
-                            RowLayout {
+                            // Wraps when the labels are long (Georgian).
+                            Flow {
                                 Layout.fillWidth: true
-                                spacing: 12
+                                spacing: 14
                                 Repeater {
                                     model: [{ value: start.modelData.rest, verdict: start.modelData.restVerdict, label: qsTr("rest") },
                                             { value: start.modelData.crank, verdict: start.modelData.crankVerdict, label: qsTr("crank") },
@@ -324,8 +325,6 @@ Item {
 
                                         required property var modelData
 
-                                        Layout.fillWidth: true
-                                        Layout.preferredWidth: 1
                                         font.features: { "tnum": 1 }
                                         color: reading.modelData.verdict !== "" ? view.colors[reading.modelData.verdict] : Theme.muted
                                         text: reading.modelData.label + " " + (reading.modelData.value !== "" ? reading.modelData.value : "–")
