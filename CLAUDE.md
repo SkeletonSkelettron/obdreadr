@@ -144,7 +144,7 @@ QML (qml/): Main → ConnectPage → DashboardPage (5 tabs) → DiagnosticsPage,
 | `src/fuel.*` | Fuel flow from fuel rate, MAF or speed-density; trapezoid integrator |
 | `src/fuelmeter.*` | Fuel tab's data: now, this drive, measurement, total, history; persisted |
 | `src/background.*` | JNI calls into `ObdBackground.java`; no-ops off Android |
-| `android/` | Custom manifest (Qt 6.10 template + service, receiver, permissions, background running), Java service and helpers, notification icon, debug keystore |
+| `android/` | Custom manifest (Qt 6.10 template + service, receiver, permissions, background running), Java service and helpers, launcher icon (adaptive, vectors: a gauge in the app's teal on graphite, with a monochrome layer for themed icons; the manifest names `@mipmap/ic_launcher` instead of Qt's icon placeholder), notification icon, debug keystore |
 | `src/chartbase.*`, `linechart.*`, `overlaychart.*` | `QQuickPaintedItem` charts |
 | `tests/tst_obd.cpp` | QtTest unit tests of all the pure logic |
 
@@ -446,7 +446,6 @@ error annotation. Unauthenticated API calls are limited to 60 an hour.
 
 ## Ideas not done yet
 
-- An app icon (`QT_ANDROID_PACKAGE_SOURCE_DIR` with res/ drawables).
 - Mode 22 presets per make (PLAN.md item 7, dropped by the owner on 3 Dec
   2026): custom sensors work, but no list is bundled. Writing settings
   (coding) was deliberately left out because it is maker-specific and risky.
