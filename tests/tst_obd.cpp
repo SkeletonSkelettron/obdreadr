@@ -11,6 +11,7 @@
 #include "health.h"
 #include "obd/monitors.h"
 #include "obd/simecu.h"
+#include "obd/vin.h"
 #include "recorder.h"
 #include "recording.h"
 #include "sensorseries.h"
@@ -211,10 +212,135 @@ private slots:
 
     void describesTroubleCodes()
     {
-        QCOMPARE(dtc::describe(QStringLiteral("P0420")), QStringLiteral("Catalyst efficiency below threshold, bank 1"));
-        QCOMPARE(dtc::describe(QStringLiteral("P0304")), QStringLiteral("Cylinder 4 misfire detected"));
+        QCOMPARE(dtc::describe(QStringLiteral("P0420")), QStringLiteral("Catalyst System Efficiency Below Threshold Bank 1"));
+        QCOMPARE(dtc::describe(QStringLiteral("P0304")), QStringLiteral("Cylinder 4 Misfire Detected"));
+        QCOMPARE(dtc::describe(QStringLiteral("P0599")), QStringLiteral("Thermostat Heater Control Circuit High"));
+        // A maker's code without the make: only its category.
         QCOMPARE(dtc::describe(QStringLiteral("P1234")), QStringLiteral("Manufacturer-specific code"));
-        QCOMPARE(dtc::describe(QStringLiteral("P0599")), QStringLiteral("Vehicle speed, idle control or auxiliary inputs"));
+        QCOMPARE(dtc::describe(QStringLiteral("U0100")).isEmpty(), false);
+    }
+
+    void looksUpCodesByMake()
+    {
+        QCOMPARE(dtc::normalize(QStringLiteral(" p0420 ")), QStringLiteral("P0420"));
+        QVERIFY(dtc::normalize(QStringLiteral("P0X20")).isEmpty());
+        QVERIFY(dtc::normalize(QStringLiteral("P04200")).isEmpty());
+
+        QVERIFY(dtc::isMakerSpecific(QStringLiteral("P1234")));
+        QVERIFY(dtc::isMakerSpecific(QStringLiteral("P3300")));
+        QVERIFY(!dtc::isMakerSpecific(QStringLiteral("P3400")));
+        QVERIFY(!dtc::isMakerSpecific(QStringLiteral("P0420")));
+        QVERIFY(dtc::isMakerSpecific(QStringLiteral("B1000")));
+        QVERIFY(dtc::isMakerSpecific(QStringLiteral("C2000")));
+        QVERIFY(!dtc::isMakerSpecific(QStringLiteral("U0100")));
+        QVERIFY(!dtc::isMakerSpecific(QStringLiteral("B3000")));
+
+        QCOMPARE(dtc::makeKey(QStringLiteral("Mercedes-Benz")), QStringLiteral("MERCEDES"));
+        QCOMPARE(dtc::makeKey(QStringLiteral("vw")), QStringLiteral("VOLKSWAGEN"));
+        QCOMPARE(dtc::makeKey(QStringLiteral("Chevrolet")), QStringLiteral("CHEVY"));
+
+        // A generic code means the same on every car, whatever the make.
+        dtc::Definition d = dtc::lookup(QStringLiteral("P0420"), QStringLiteral("Audi"));
+        QCOMPARE(d.text, QStringLiteral("Catalyst System Efficiency Below Threshold Bank 1"));
+        QVERIFY(d.make.isEmpty());
+        QVERIFY(!d.makerSpecific);
+
+        // The same maker's code differs between makes.
+        d = dtc::lookup(QStringLiteral("P1100"), QStringLiteral("Toyota"));
+        QCOMPARE(d.text, QStringLiteral("BARO Sensor Circuit"));
+        QCOMPARE(d.make, QStringLiteral("Toyota"));
+        QVERIFY(d.makerSpecific);
+        d = dtc::lookup(QStringLiteral("p1100"), QStringLiteral("LEXUS"));
+        QCOMPARE(d.text, QStringLiteral("BARO Sensor Circuit Malfunction"));
+        QCOMPARE(d.make, QStringLiteral("Lexus"));
+        QCOMPARE(dtc::lookup(QStringLiteral("P1690"), QStringLiteral("Chevrolet")).text, QStringLiteral("ECM Loop Overrun"));
+
+        // A make the list lacks borrows from its group's other make.
+        d = dtc::lookup(QStringLiteral("P1102"), QStringLiteral("Hyundai"));
+        QCOMPARE(d.text, QStringLiteral("HO2S11 Heater Circuit High Voltage"));
+        QCOMPARE(d.make, QStringLiteral("Kia"));
+
+        // No definition for this make: nothing borrowed from other makers.
+        d = dtc::lookup(QStringLiteral("P1100"), QStringLiteral("Chevrolet"));
+        QVERIFY(d.text.isEmpty());
+        QVERIFY(d.makerSpecific);
+        QCOMPARE(dtc::describe(QStringLiteral("P1100"), QStringLiteral("Chevrolet")),
+                 QStringLiteral("Manufacturer-specific code"));
+        QVERIFY(dtc::lookup(QStringLiteral("P1100")).text.isEmpty());
+        QVERIFY(dtc::lookup(QStringLiteral("nonsense")).text.isEmpty());
+    }
+
+    void decodesVins()
+    {
+        QVERIFY(vin::isValid(QStringLiteral("WVWZZZ1KZAW000001")));
+        QVERIFY(!vin::isValid(SimEcu::vin())); // has an O
+        QVERIFY(!vin::isValid(QStringLiteral("WVWZZZ1KZAW00000")));
+
+        QCOMPARE(vin::make(QStringLiteral("WVWZZZ1KZAW000001")), QStringLiteral("Volkswagen"));
+        QCOMPARE(vin::country(QStringLiteral("WVWZZZ1KZAW000001")), QStringLiteral("Germany"));
+        QCOMPARE(vin::year(QStringLiteral("WVWZZZ1KZAW000001"), 2026), 2010);
+
+        QCOMPARE(vin::make(QStringLiteral("JTDKB20U093123456")), QStringLiteral("Toyota"));
+        QCOMPARE(vin::make(QStringLiteral("JTHBK1GG0E2123456")), QStringLiteral("Lexus"));
+        QCOMPARE(vin::country(QStringLiteral("JTDKB20U093123456")), QStringLiteral("Japan"));
+        QCOMPARE(vin::year(QStringLiteral("JTDKB20U093123456"), 2026), 2009);
+        QCOMPARE(vin::year(QStringLiteral("JTHBK1GG0E2123456"), 2026), 2014);
+
+        QCOMPARE(vin::make(QStringLiteral("KMHD841CBHU123456")), QStringLiteral("Hyundai"));
+        QCOMPARE(vin::country(QStringLiteral("KMHD841CBHU123456")), QStringLiteral("South Korea"));
+        QCOMPARE(vin::make(QStringLiteral("1G1ZT51816F123456")), QStringLiteral("Chevrolet"));
+        QCOMPARE(vin::country(QStringLiteral("1G1ZT51816F123456")), QStringLiteral("United States"));
+        QCOMPARE(vin::year(QStringLiteral("1G1ZT51816F123456"), 2026), 2006);
+
+        // T is 1996 or 2026: the later one unless it is still to come.
+        QCOMPARE(vin::year(QStringLiteral("WVWZZZ1KZTW000001"), 2026), 2026);
+        QCOMPARE(vin::year(QStringLiteral("WVWZZZ1KZTW000001"), 2020), 1996);
+        QCOMPARE(vin::year(QStringLiteral("WDB2030460A000001"), 2026), 0); // 0 is no year
+        QVERIFY(vin::make(QStringLiteral("OBDREADRSIM000001")).isEmpty());
+    }
+
+    void readsVehicleInformation()
+    {
+        // Older protocols: four bytes a line.
+        const QStringList legacy = {QStringLiteral("49 04 01 53 49 4D 45"), QStringLiteral("49 04 02 43 4D 2D 31"),
+                                    QStringLiteral("49 04 03 32 33 34 00"), QStringLiteral("49 04 04 00 00 00 00")};
+        const QList<QByteArray> ids = elm::mode09Items(legacy, 0x04, 16);
+        QCOMPARE(ids.size(), 1);
+        QCOMPARE(elm::printable(ids.first()), QStringLiteral("SIMECM-1234"));
+
+        // CAN, without and with headers: two ECUs, the engine with two calibrations.
+        for (const bool headers : {false, true}) {
+            SimEcu ecu;
+            for (const char *command : {"ATE0", "ATS0"})
+                ask(ecu, QString::fromLatin1(command));
+            if (headers)
+                ask(ecu, QStringLiteral("ATH1"));
+            const auto askCar = [&](const QString &command) {
+                const QStringList lines = ask(ecu, command);
+                return headers ? elm::stripCanHeaders(lines, 3) : lines;
+            };
+            QStringList names;
+            for (const QByteArray &item : elm::mode09Items(askCar(QStringLiteral("090A")), 0x0A, 20))
+                names << elm::printable(item);
+            QCOMPARE(names, (QStringList{QStringLiteral("ECM-EngineControl"), QStringLiteral("TCM-TransmissionCtl")}));
+            QStringList calibrations;
+            for (const QByteArray &item : elm::mode09Items(askCar(QStringLiteral("0904")), 0x04, 16))
+                calibrations << elm::printable(item);
+            QCOMPARE(calibrations, (QStringList{QStringLiteral("SIMECM-1234"), QStringLiteral("SIMOBD-0042"),
+                                                QStringLiteral("SIMTCM-0007")}));
+            QStringList cvns;
+            for (const QByteArray &item : elm::mode09Items(askCar(QStringLiteral("0906")), 0x06, 4))
+                cvns << QString::fromLatin1(item.toHex()).toUpper();
+            QCOMPARE(cvns, (QStringList{QStringLiteral("1A2B3C4D"), QStringLiteral("00001234"), QStringLiteral("CAFE0001")}));
+        }
+
+        QCOMPARE(obd::standardName(6), QStringLiteral("EOBD (Europe)"));
+        QCOMPARE(obd::standardName(7), QStringLiteral("EOBD, OBD-II"));
+        QVERIFY(obd::standardName(14).isEmpty());
+        QVERIFY(obd::standardName(200).isEmpty());
+        QCOMPARE(obd::fuelTypeName(1), QStringLiteral("Petrol"));
+        QCOMPARE(obd::fuelTypeName(4), QStringLiteral("Diesel"));
+        QVERIFY(obd::fuelTypeName(0).isEmpty());
     }
 
     void readsAndClearsSimulatedCodes()

@@ -214,6 +214,113 @@
     </message>
 </context>
 <context>
+    <name>CarView</name>
+    <message>
+        <source>This car</source>
+        <translation>ეს მანქანა</translation>
+    </message>
+    <message>
+        <source>Make (from the VIN: %1)</source>
+        <translation>მარკა (VIN-ით: %1)</translation>
+    </message>
+    <message>
+        <source>Make, e.g. Toyota</source>
+        <translation>მარკა, მაგ. Toyota</translation>
+    </message>
+    <message>
+        <source>Model, e.g. Corolla</source>
+        <translation>მოდელი, მაგ. Corolla</translation>
+    </message>
+    <message>
+        <source>Year (from the VIN: %1)</source>
+        <translation>წელი (VIN-ით: %1)</translation>
+    </message>
+    <message>
+        <source>Year, e.g. 2015</source>
+        <translation>წელი, მაგ. 2015</translation>
+    </message>
+    <message>
+        <source>Codes starting P1, B1, C1 or U1 mean different things on each make, so they are looked up for this one; a web search for a code adds the model and year. The car does not report its model or engine over OBD. Left empty, the make and year come from the VIN.</source>
+        <translation>P1, B1, C1 და U1-ით დაწყებული კოდები ყველა მარკაზე სხვადასხვას ნიშნავს, ამიტომ ამ მარკისთვის იძებნება; კოდის ინტერნეტში ძებნას მოდელი და წელიც ემატება. მოდელსა და ძრავას მანქანა OBD-ით არ აბრუნებს. ცარიელი თუ დარჩა, მარკა და წელი VIN-იდან აიღება.</translation>
+    </message>
+    <message>
+        <source>VIN</source>
+        <translation>VIN</translation>
+    </message>
+    <message>
+        <source>Make</source>
+        <translation>მარკა</translation>
+    </message>
+    <message>
+        <source>Built in</source>
+        <translation>დამზადების ქვეყანა</translation>
+    </message>
+    <message>
+        <source>Model year</source>
+        <translation>მოდელის წელი</translation>
+    </message>
+    <message>
+        <source>The car did not report its VIN; many cars from before 2005 do not.</source>
+        <translation>მანქანამ VIN არ გასცა; 2005 წლამდე ბევრი მანქანა არ გასცემს.</translation>
+    </message>
+    <message>
+        <source>Connect to the car to read its VIN.</source>
+        <translation>VIN-ის წასაკითხად დაუკავშირდით მანქანას.</translation>
+    </message>
+    <message>
+        <source>Read on an earlier connection.</source>
+        <translation>წაკითხულია წინა დაკავშირებისას.</translation>
+    </message>
+    <message>
+        <source>The model year is the VIN&apos;s 10th character, which most makers use for it; check it against the car&apos;s papers.</source>
+        <translation>მოდელის წელი VIN-ის მე-10 სიმბოლოა, რომელსაც მწარმოებლების უმეტესობა ამისთვის იყენებს; შეადარეთ მანქანის საბუთებს.</translation>
+    </message>
+    <message>
+        <source>From the car</source>
+        <translation>მანქანიდან</translation>
+    </message>
+    <message>
+        <source>Read again</source>
+        <translation>თავიდან წაკითხვა</translation>
+    </message>
+    <message>
+        <source>Read</source>
+        <translation>წაკითხვა</translation>
+    </message>
+    <message>
+        <source>OBD standard</source>
+        <translation>OBD სტანდარტი</translation>
+    </message>
+    <message>
+        <source>Fuel</source>
+        <translation>საწვავი</translation>
+    </message>
+    <message>
+        <source>Control units</source>
+        <translation>მართვის ბლოკები</translation>
+    </message>
+    <message>
+        <source>Calibration IDs (software versions)</source>
+        <translation>კალიბრაციის ID-ები (პროგრამის ვერსიები)</translation>
+    </message>
+    <message>
+        <source>Calibration verification numbers</source>
+        <translation>კალიბრაციის საკონტროლო ნომრები (CVN)</translation>
+    </message>
+    <message>
+        <source>Connect to the car to read what it reports about itself.</source>
+        <translation>დაუკავშირდით მანქანას, რომ წაიკითხოთ, რას გვატყობინებს თავის შესახებ.</translation>
+    </message>
+    <message>
+        <source>The car did not answer these questions.</source>
+        <translation>მანქანამ ამ კითხვებს არ უპასუხა.</translation>
+    </message>
+    <message>
+        <source>Distances and times count from when the fault codes were last cleared. A calibration ID changes when a control unit&apos;s software is updated or tuned.</source>
+        <translation>მანძილი და დრო ითვლება შეცდომის კოდების ბოლო წაშლიდან. კალიბრაციის ID იცვლება, როცა ბლოკის პროგრამას განაახლებენ ან ჩიპს გაუკეთებენ.</translation>
+    </message>
+</context>
+<context>
     <name>ChartBase</name>
     <message>
         <source>now</source>
@@ -246,6 +353,18 @@
         <translation>მუდმივი</translation>
     </message>
     <message>
+        <source>Definition for %1</source>
+        <translation>განმარტება: %1</translation>
+    </message>
+    <message>
+        <source>Specific to the maker; not in the list for %1.</source>
+        <translation>მწარმოებლის კოდია; %1-ის სიაში არ არის.</translation>
+    </message>
+    <message>
+        <source>Specific to the maker: set the make on the Car tab.</source>
+        <translation>მწარმოებლის კოდია: მიუთითეთ მარკა „მანქანის“ ტაბზე.</translation>
+    </message>
+    <message>
         <source>Press Read to ask the car for its fault codes.</source>
         <translation>დააჭირეთ „წაკითხვას“, რომ მანქანამ შეცდომის კოდები გადმოგცეთ.</translation>
     </message>
@@ -262,12 +381,24 @@
         <translation>კოდების წაშლა…</translation>
     </message>
     <message>
+        <source>Look up a code, e.g. P0420</source>
+        <translation>კოდის ძებნა, მაგ. P0420</translation>
+    </message>
+    <message>
+        <source>A code is a letter (P, B, C or U) and four characters, e.g. P0420.</source>
+        <translation>კოდი არის ასო (P, B, C ან U) და ოთხი სიმბოლო, მაგ. P0420.</translation>
+    </message>
+    <message>
+        <source>Search online</source>
+        <translation>ინტერნეტში ძებნა</translation>
+    </message>
+    <message>
         <source>Freeze frame: the engine when the code was stored</source>
         <translation>Freeze frame: ძრავის მდგომარეობა კოდის შენახვისას</translation>
     </message>
     <message>
-        <source>Stored codes turned the check engine light on. Pending codes were seen once and wait for confirmation. Permanent codes stay until the car itself finds the fault gone; clearing does not remove them. Codes starting P1, B1, C1 or U1 are specific to the car&apos;s maker.</source>
-        <translation>შენახულმა კოდებმა Check Engine აანთო. მოლოდინში მყოფი ერთხელ დაფიქსირდა და დადასტურებას ელოდება. მუდმივი კოდები რჩება, სანამ მანქანა თავად არ დარწმუნდება, რომ გაუმართაობა აღარ არის; წაშლა მათ ვერ შლის. P1, B1, C1 და U1-ით დაწყებული კოდები მწარმოებლის სპეციფიკურია.</translation>
+        <source>Stored codes turned the check engine light on. Pending codes were seen once and wait for confirmation. Permanent codes stay until the car itself finds the fault gone; clearing does not remove them. Codes starting P1, B1, C1 or U1 are specific to the car&apos;s maker, so they are looked up for the make on the Car tab. Descriptions come from the dtc-database list (MIT licence).</source>
+        <translation>შენახულმა კოდებმა Check Engine აანთო. მოლოდინში მყოფი ერთხელ დაფიქსირდა და დადასტურებას ელოდება. მუდმივი კოდები რჩება, სანამ მანქანა თავად არ დარწმუნდება, რომ გაუმართაობა აღარ არის; წაშლა მათ ვერ შლის. P1, B1, C1 და U1-ით დაწყებული კოდები მწარმოებლის სპეციფიკურია, ამიტომ „მანქანის“ ტაბზე მითითებული მარკისთვის იძებნება. აღწერები dtc-database სიიდანაა (MIT ლიცენზია).</translation>
     </message>
     <message>
         <source>Clear the fault codes?</source>
@@ -601,6 +732,10 @@ Switch the engine off and leave the ignition on.</source>
     <message>
         <source>Codes</source>
         <translation>კოდები</translation>
+    </message>
+    <message>
+        <source>Car</source>
+        <translation>მანქანა</translation>
     </message>
     <message>
         <source>Health</source>
@@ -2226,6 +2361,138 @@ Switch the engine off and leave the ignition on.</source>
         <source>Odometer</source>
         <translation>გარბენი</translation>
     </message>
+    <message>
+        <source>OBD-II (California)</source>
+        <translation>OBD-II (კალიფორნია)</translation>
+    </message>
+    <message>
+        <source>OBD (US EPA)</source>
+        <translation>OBD (აშშ EPA)</translation>
+    </message>
+    <message>
+        <source>Not OBD compliant</source>
+        <translation>OBD-ს არ შეესაბამება</translation>
+    </message>
+    <message>
+        <source>EOBD (Europe)</source>
+        <translation>EOBD (ევროპა)</translation>
+    </message>
+    <message>
+        <source>JOBD (Japan)</source>
+        <translation>JOBD (იაპონია)</translation>
+    </message>
+    <message>
+        <source>OBDBr-1 (Brazil)</source>
+        <translation>OBDBr-1 (ბრაზილია)</translation>
+    </message>
+    <message>
+        <source>OBDBr-2 (Brazil)</source>
+        <translation>OBDBr-2 (ბრაზილია)</translation>
+    </message>
+    <message>
+        <source>KOBD (Korea)</source>
+        <translation>KOBD (კორეა)</translation>
+    </message>
+    <message>
+        <source>IOBD I (India)</source>
+        <translation>IOBD I (ინდოეთი)</translation>
+    </message>
+    <message>
+        <source>IOBD II (India)</source>
+        <translation>IOBD II (ინდოეთი)</translation>
+    </message>
+    <message>
+        <source>Petrol</source>
+        <translation>ბენზინი</translation>
+    </message>
+    <message>
+        <source>Methanol</source>
+        <translation>მეთანოლი</translation>
+    </message>
+    <message>
+        <source>Ethanol</source>
+        <translation>ეთანოლი</translation>
+    </message>
+    <message>
+        <source>Diesel</source>
+        <translation>დიზელი</translation>
+    </message>
+    <message>
+        <source>LPG</source>
+        <translation>გაზი (LPG)</translation>
+    </message>
+    <message>
+        <source>CNG</source>
+        <translation>ბუნებრივი გაზი (CNG)</translation>
+    </message>
+    <message>
+        <source>Propane</source>
+        <translation>პროპანი</translation>
+    </message>
+    <message>
+        <source>Electric</source>
+        <translation>ელექტრო</translation>
+    </message>
+    <message>
+        <source>Bi-fuel: petrol</source>
+        <translation>ორსაწვავიანი: ბენზინი</translation>
+    </message>
+    <message>
+        <source>Bi-fuel: methanol</source>
+        <translation>ორსაწვავიანი: მეთანოლი</translation>
+    </message>
+    <message>
+        <source>Bi-fuel: ethanol</source>
+        <translation>ორსაწვავიანი: ეთანოლი</translation>
+    </message>
+    <message>
+        <source>Bi-fuel: LPG</source>
+        <translation>ორსაწვავიანი: გაზი (LPG)</translation>
+    </message>
+    <message>
+        <source>Bi-fuel: CNG</source>
+        <translation>ორსაწვავიანი: ბუნებრივი გაზი (CNG)</translation>
+    </message>
+    <message>
+        <source>Bi-fuel: propane</source>
+        <translation>ორსაწვავიანი: პროპანი</translation>
+    </message>
+    <message>
+        <source>Bi-fuel: electric</source>
+        <translation>ორსაწვავიანი: ელექტრო</translation>
+    </message>
+    <message>
+        <source>Bi-fuel: electric and combustion</source>
+        <translation>ორსაწვავიანი: ელექტრო და შიდა წვის</translation>
+    </message>
+    <message>
+        <source>Hybrid: petrol</source>
+        <translation>ჰიბრიდი: ბენზინი</translation>
+    </message>
+    <message>
+        <source>Hybrid: ethanol</source>
+        <translation>ჰიბრიდი: ეთანოლი</translation>
+    </message>
+    <message>
+        <source>Hybrid: diesel</source>
+        <translation>ჰიბრიდი: დიზელი</translation>
+    </message>
+    <message>
+        <source>Hybrid: electric</source>
+        <translation>ჰიბრიდი: ელექტრო</translation>
+    </message>
+    <message>
+        <source>Hybrid: electric and combustion</source>
+        <translation>ჰიბრიდი: ელექტრო და შიდა წვის</translation>
+    </message>
+    <message>
+        <source>Hybrid: regenerative</source>
+        <translation>ჰიბრიდი: რეკუპერაციით</translation>
+    </message>
+    <message>
+        <source>Bi-fuel: diesel</source>
+        <translation>ორსაწვავიანი: დიზელი</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -2576,6 +2843,153 @@ Switch the engine off and leave the ignition on.</source>
     <message>
         <source>Choose sensors</source>
         <translation>სენსორების არჩევა</translation>
+    </message>
+</context>
+<context>
+    <name>Vin</name>
+    <message>
+        <source>South Africa</source>
+        <translation>სამხრეთ აფრიკა</translation>
+    </message>
+    <message>
+        <source>Japan</source>
+        <translation>იაპონია</translation>
+    </message>
+    <message>
+        <source>South Korea</source>
+        <translation>სამხრეთ კორეა</translation>
+    </message>
+    <message>
+        <source>China</source>
+        <translation>ჩინეთი</translation>
+    </message>
+    <message>
+        <source>India</source>
+        <translation>ინდოეთი</translation>
+    </message>
+    <message>
+        <source>Indonesia</source>
+        <translation>ინდონეზია</translation>
+    </message>
+    <message>
+        <source>Thailand</source>
+        <translation>ტაილანდი</translation>
+    </message>
+    <message>
+        <source>Iran</source>
+        <translation>ირანი</translation>
+    </message>
+    <message>
+        <source>Turkey</source>
+        <translation>თურქეთი</translation>
+    </message>
+    <message>
+        <source>Malaysia</source>
+        <translation>მალაიზია</translation>
+    </message>
+    <message>
+        <source>Taiwan</source>
+        <translation>ტაივანი</translation>
+    </message>
+    <message>
+        <source>United Kingdom</source>
+        <translation>გაერთიანებული სამეფო</translation>
+    </message>
+    <message>
+        <source>Germany</source>
+        <translation>გერმანია</translation>
+    </message>
+    <message>
+        <source>Poland</source>
+        <translation>პოლონეთი</translation>
+    </message>
+    <message>
+        <source>Switzerland</source>
+        <translation>შვეიცარია</translation>
+    </message>
+    <message>
+        <source>Czech Republic</source>
+        <translation>ჩეხეთი</translation>
+    </message>
+    <message>
+        <source>Hungary</source>
+        <translation>უნგრეთი</translation>
+    </message>
+    <message>
+        <source>Portugal</source>
+        <translation>პორტუგალია</translation>
+    </message>
+    <message>
+        <source>Romania</source>
+        <translation>რუმინეთი</translation>
+    </message>
+    <message>
+        <source>Slovakia</source>
+        <translation>სლოვაკეთი</translation>
+    </message>
+    <message>
+        <source>Austria</source>
+        <translation>ავსტრია</translation>
+    </message>
+    <message>
+        <source>France</source>
+        <translation>საფრანგეთი</translation>
+    </message>
+    <message>
+        <source>Spain</source>
+        <translation>ესპანეთი</translation>
+    </message>
+    <message>
+        <source>Netherlands</source>
+        <translation>ნიდერლანდები</translation>
+    </message>
+    <message>
+        <source>Russia</source>
+        <translation>რუსეთი</translation>
+    </message>
+    <message>
+        <source>Belgium</source>
+        <translation>ბელგია</translation>
+    </message>
+    <message>
+        <source>Finland</source>
+        <translation>ფინეთი</translation>
+    </message>
+    <message>
+        <source>Sweden</source>
+        <translation>შვედეთი</translation>
+    </message>
+    <message>
+        <source>Italy</source>
+        <translation>იტალია</translation>
+    </message>
+    <message>
+        <source>United States</source>
+        <translation>აშშ</translation>
+    </message>
+    <message>
+        <source>Canada</source>
+        <translation>კანადა</translation>
+    </message>
+    <message>
+        <source>Mexico</source>
+        <translation>მექსიკა</translation>
+    </message>
+    <message>
+        <source>Australia</source>
+        <translation>ავსტრალია</translation>
+    </message>
+    <message>
+        <source>New Zealand</source>
+        <translation>ახალი ზელანდია</translation>
+    </message>
+    <message>
+        <source>Argentina</source>
+        <translation>არგენტინა</translation>
+    </message>
+    <message>
+        <source>Brazil</source>
+        <translation>ბრაზილია</translation>
     </message>
 </context>
 </TS>

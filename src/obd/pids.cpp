@@ -3,6 +3,7 @@
 #include <QCoreApplication>
 
 #include <array>
+#include <iterator>
 
 namespace obd {
 
@@ -145,6 +146,80 @@ const PidInfo *findPid(quint8 pid)
 QString displayName(const PidInfo &info)
 {
     return QCoreApplication::translate("Pids", info.name);
+}
+
+QString standardName(int value)
+{
+    static const char *const kNames[] = {
+        nullptr,
+        QT_TRANSLATE_NOOP("Pids", "OBD-II (California)"),
+        QT_TRANSLATE_NOOP("Pids", "OBD (US EPA)"),
+        "OBD, OBD-II",
+        "OBD-I",
+        QT_TRANSLATE_NOOP("Pids", "Not OBD compliant"),
+        QT_TRANSLATE_NOOP("Pids", "EOBD (Europe)"),
+        "EOBD, OBD-II",
+        "EOBD, OBD",
+        "EOBD, OBD, OBD-II",
+        QT_TRANSLATE_NOOP("Pids", "JOBD (Japan)"),
+        "JOBD, OBD-II",
+        "JOBD, EOBD",
+        "JOBD, EOBD, OBD-II",
+        nullptr, nullptr, nullptr,
+        "EMD",
+        "EMD+",
+        "HD OBD-C",
+        "HD OBD",
+        "WWH-OBD",
+        nullptr,
+        "HD EOBD-I",
+        "HD EOBD-I N",
+        "HD EOBD-II",
+        "HD EOBD-II N",
+        nullptr,
+        QT_TRANSLATE_NOOP("Pids", "OBDBr-1 (Brazil)"),
+        QT_TRANSLATE_NOOP("Pids", "OBDBr-2 (Brazil)"),
+        QT_TRANSLATE_NOOP("Pids", "KOBD (Korea)"),
+        QT_TRANSLATE_NOOP("Pids", "IOBD I (India)"),
+        QT_TRANSLATE_NOOP("Pids", "IOBD II (India)"),
+        "HD EOBD-IV",
+    };
+    if (value < 0 || value >= int(std::size(kNames)) || !kNames[value])
+        return {};
+    return QCoreApplication::translate("Pids", kNames[value]);
+}
+
+QString fuelTypeName(int value)
+{
+    static const char *const kNames[] = {
+        nullptr,
+        QT_TRANSLATE_NOOP("Pids", "Petrol"),
+        QT_TRANSLATE_NOOP("Pids", "Methanol"),
+        QT_TRANSLATE_NOOP("Pids", "Ethanol"),
+        QT_TRANSLATE_NOOP("Pids", "Diesel"),
+        QT_TRANSLATE_NOOP("Pids", "LPG"),
+        QT_TRANSLATE_NOOP("Pids", "CNG"),
+        QT_TRANSLATE_NOOP("Pids", "Propane"),
+        QT_TRANSLATE_NOOP("Pids", "Electric"),
+        QT_TRANSLATE_NOOP("Pids", "Bi-fuel: petrol"),
+        QT_TRANSLATE_NOOP("Pids", "Bi-fuel: methanol"),
+        QT_TRANSLATE_NOOP("Pids", "Bi-fuel: ethanol"),
+        QT_TRANSLATE_NOOP("Pids", "Bi-fuel: LPG"),
+        QT_TRANSLATE_NOOP("Pids", "Bi-fuel: CNG"),
+        QT_TRANSLATE_NOOP("Pids", "Bi-fuel: propane"),
+        QT_TRANSLATE_NOOP("Pids", "Bi-fuel: electric"),
+        QT_TRANSLATE_NOOP("Pids", "Bi-fuel: electric and combustion"),
+        QT_TRANSLATE_NOOP("Pids", "Hybrid: petrol"),
+        QT_TRANSLATE_NOOP("Pids", "Hybrid: ethanol"),
+        QT_TRANSLATE_NOOP("Pids", "Hybrid: diesel"),
+        QT_TRANSLATE_NOOP("Pids", "Hybrid: electric"),
+        QT_TRANSLATE_NOOP("Pids", "Hybrid: electric and combustion"),
+        QT_TRANSLATE_NOOP("Pids", "Hybrid: regenerative"),
+        QT_TRANSLATE_NOOP("Pids", "Bi-fuel: diesel"),
+    };
+    if (value < 0 || value >= int(std::size(kNames)) || !kNames[value])
+        return {};
+    return QCoreApplication::translate("Pids", kNames[value]);
 }
 
 QString adapterVoltageName()

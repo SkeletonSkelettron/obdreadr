@@ -7,11 +7,13 @@
 #include "obd/dtc.h"
 #include "obd/monitors.h"
 #include "obd/pids.h"
+#include "obd/vin.h"
 #include "sensorseries.h"
 #include "transport/simtransport.h"
 #include "transport/tcptransport.h"
 
 #include <QCoreApplication>
+#include <QDate>
 #include <QDir>
 #include <QQmlEngine>
 #include <QJsonArray>
@@ -21,6 +23,7 @@
 #include <QGuiApplication>
 #include <QLocale>
 #include <QSettings>
+#include <QUrlQuery>
 
 #include <algorithm>
 #include <iterator>
@@ -96,6 +99,9 @@ ObdSession::ObdSession(QObject *parent)
     m_alertsEnabled = settings.value(QStringLiteral("alerts/enabled"), true).toBool();
     m_alertRpm = settings.value(QStringLiteral("alerts/rpm"), 0).toInt();
     m_alerts.setRpmLimit(m_alertRpm);
+    m_carMake = settings.value(QStringLiteral("car/make")).toString();
+    m_carModel = settings.value(QStringLiteral("car/model")).toString();
+    m_carYear = settings.value(QStringLiteral("car/year"), 0).toInt();
     background::setReminderDevice(reminderDevice()); // the Java side keeps its own copy
     refreshRecordings();
 
@@ -377,6 +383,194 @@ void ObdSession::setAlertsEnabled(bool on)
     m_alertsEnabled = on;
     QSettings().setValue(QStringLiteral("alerts/enabled"), on);
     emit settingsChanged();
+}
+
+void ObdSession::setCarMake(const QString &make)
+{
+    const QString value = make.trimmed();
+    if (m_carMake == value)
+        return;
+    m_carMake = value;
+    QSettings().setValue(QStringLiteral("car/make"), value);
+    emit carChanged();
+    redescribeCodes();
+}
+
+void ObdSession::setCarModel(const QString &model)
+{
+    const QString value = model.trimmed();
+    if (m_carModel == value)
+        return;
+    m_carModel = value;
+    QSettings().setValue(QStringLiteral("car/model"), value);
+    emit carChanged();
+}
+
+void ObdSession::setCarYear(int year)
+{
+    if (year < 1900 || year > 2100)
+        year = 0;
+    if (m_carYear == year)
+        return;
+    m_carYear = year;
+    QSettings().setValue(QStringLiteral("car/year"), year);
+    emit carChanged();
+}
+
+QString ObdSession::lastVin() const
+{
+    return m_vin.isEmpty() ? QSettings().value(QStringLiteral("car/vin")).toString() : m_vin;
+}
+
+QVariantMap ObdSession::vinInfo() const
+{
+    const QString v = lastVin();
+    if (v.isEmpty())
+        return {};
+    return {
+        {QStringLiteral("vin"), v},
+        {QStringLiteral("make"), vin::make(v)},
+        {QStringLiteral("country"), vin::country(v)},
+        {QStringLiteral("year"), vin::year(v, QDate::currentDate().year())},
+    };
+}
+
+QString ObdSession::codeMake() const
+{
+    return m_carMake.isEmpty() ? vin::make(lastVin()) : m_carMake;
+}
+
+QVariantMap ObdSession::codeEntry(const QString &code) const
+{
+    const QString make = codeMake();
+    const dtc::Definition d = dtc::lookup(code, make);
+    return {
+        {QStringLiteral("code"), code},
+        {QStringLiteral("carMake"), make},
+        {QStringLiteral("description"), d.text.isEmpty() ? dtc::describe(code) : d.text},
+        {QStringLiteral("make"), d.make},
+        {QStringLiteral("makerSpecific"), d.makerSpecific},
+        {QStringLiteral("found"), !d.text.isEmpty()},
+    };
+}
+
+void ObdSession::redescribeCodes()
+{
+    if (m_dtcCodes.isEmpty())
+        return;
+    for (QVariant &item : m_dtcCodes) {
+        QVariantMap code = item.toMap();
+        const QVariantMap fresh = codeEntry(code.value(QStringLiteral("code")).toString());
+        for (auto it = fresh.begin(); it != fresh.end(); ++it)
+            code.insert(it.key(), it.value());
+        item = code;
+    }
+    emit dtcChanged();
+}
+
+QVariantMap ObdSession::lookupCode(const QString &text) const
+{
+    const QString code = dtc::normalize(text);
+    if (code.isEmpty())
+        return {{QStringLiteral("valid"), false}};
+    QVariantMap entry = codeEntry(code);
+    entry.insert(QStringLiteral("valid"), true);
+    return entry;
+}
+
+QUrl ObdSession::codeSearchUrl(const QString &code) const
+{
+    QStringList words = {code};
+    if (const QString make = codeMake(); !make.isEmpty())
+        words << make;
+    if (!m_carModel.isEmpty())
+        words << m_carModel;
+    const int year = m_carYear > 0 ? m_carYear : vinInfo().value(QStringLiteral("year")).toInt();
+    if (year > 0)
+        words << QString::number(year);
+    QUrlQuery query;
+    query.addQueryItem(QStringLiteral("q"), words.join(QLatin1Char(' ')));
+    QUrl url(QStringLiteral("https://www.google.com/search"));
+    url.setQuery(query);
+    return url;
+}
+
+void ObdSession::readCarInfo()
+{
+    if (m_state != Running || m_carInfo.value(QStringLiteral("busy")).toBool())
+        return;
+    m_carInfo = {{QStringLiteral("busy"), true}};
+    emit carInfoChanged();
+    const quint64 generation = m_generation;
+
+    // Mode 01: what the car was built to and the distances it keeps.
+    const auto askByte = [this, generation](quint8 pid, const QString &key, QString (*name)(int)) {
+        if (!m_supported.contains(pid))
+            return;
+        m_elm.send(QStringLiteral("01") + obd::hex2(pid), [this, generation, pid, key, name](const Elm327::Reply &reply) {
+            if (!isCurrent(generation))
+                return;
+            const auto payload = elm::mode01Payload(reply.lines, pid);
+            if (payload && !payload->isEmpty()) {
+                const int value = quint8(payload->at(0));
+                const QString text = name(value);
+                m_carInfo.insert(key, text.isEmpty() ? QString::number(value) : text);
+                emit carInfoChanged();
+            }
+        });
+    };
+    askByte(0x1C, QStringLiteral("standard"), obd::standardName);
+    askByte(0x51, QStringLiteral("fuelType"), obd::fuelTypeName);
+    static const quint8 kValuePids[] = {0xA6, 0x31, 0x21, 0x30, 0x4E, 0x4D};
+    for (const quint8 pid : kValuePids) {
+        const obd::PidInfo *info = obd::findPid(pid);
+        if (!info || !m_supported.contains(pid))
+            continue;
+        m_elm.send(QStringLiteral("01") + obd::hex2(pid), [this, generation, pid, info](const Elm327::Reply &reply) {
+            if (!isCurrent(generation))
+                return;
+            const auto payload = elm::mode01Payload(reply.lines, pid);
+            const std::optional<double> value = payload ? obd::decode(pid, *payload) : std::nullopt;
+            if (!value)
+                return;
+            QString text = QLocale().toString(*value, 'f', info->decimals);
+            if (*info->unit)
+                text += QLatin1Char(' ') + QString::fromUtf8(info->unit);
+            QVariantList values = m_carInfo.value(QStringLiteral("values")).toList();
+            values << QVariantMap{{QStringLiteral("name"), obd::displayName(*info)}, {QStringLiteral("value"), text}};
+            m_carInfo.insert(QStringLiteral("values"), values);
+            emit carInfoChanged();
+        });
+    }
+
+    // Mode 09: every control unit's name, its calibrations and their checksums.
+    struct Item {
+        quint8 pid;
+        int bytes;
+        const char *key;
+    };
+    static const Item kItems[] = {{0x0A, 20, "ecus"}, {0x04, 16, "calibrations"}, {0x06, 4, "cvns"}};
+    for (const Item &item : kItems) {
+        const bool last = &item == &kItems[std::size(kItems) - 1];
+        m_elm.send(QStringLiteral("09") + obd::hex2(item.pid), [this, generation, item, last](const Elm327::Reply &reply) {
+            if (!isCurrent(generation))
+                return;
+            QStringList texts;
+            for (const QByteArray &bytes : elm::mode09Items(reply.lines, item.pid, item.bytes)) {
+                const QString text = item.pid == 0x06 ? QString::fromLatin1(bytes.toHex()).toUpper()
+                                                      : elm::printable(bytes);
+                if (!text.isEmpty())
+                    texts << text;
+            }
+            if (!texts.isEmpty())
+                m_carInfo.insert(QString::fromLatin1(item.key), texts);
+            if (last) {
+                m_carInfo.insert(QStringLiteral("busy"), false);
+                m_carInfo.insert(QStringLiteral("read"), true);
+            }
+            emit carInfoChanged();
+        }, 5000);
+    }
 }
 
 void ObdSession::setAlertRpm(int rpm)
@@ -1112,6 +1306,9 @@ void ObdSession::finishDiscovery()
         if (!m_vin.isEmpty()) {
             appendLog(QStringLiteral("VIN: ") + m_vin);
             emit infoChanged();
+            if (vin::isValid(m_vin))
+                QSettings().setValue(QStringLiteral("car/vin"), m_vin);
+            emit carChanged();
         }
         startPolling();
     }, 5000);
@@ -1546,8 +1743,10 @@ void ObdSession::resetDiagnostics()
     m_testsRead = false;
     m_testsStatus.clear();
     m_testResults.clear();
+    m_carInfo.clear();
     emit healthChanged();
     emit testsChanged();
+    emit carInfoChanged();
 }
 
 void ObdSession::evaluateHealth()
@@ -1785,11 +1984,9 @@ void ObdSession::readCodes()
                 return;
             const QStringList codes = dtc::parse(reply.lines, kind.service);
             for (const QString &code : codes) {
-                m_dtcCodes << QVariantMap{
-                    {QStringLiteral("code"), code},
-                    {QStringLiteral("description"), dtc::describe(code)},
-                    {QStringLiteral("kind"), QString::fromLatin1(kind.name)},
-                };
+                QVariantMap entry = codeEntry(code);
+                entry.insert(QStringLiteral("kind"), QString::fromLatin1(kind.name));
+                m_dtcCodes << entry;
             }
             appendLog(QStringLiteral("%1 (%2): %3")
                           .arg(QString::fromLatin1(kind.name), QString::fromLatin1(kind.command),

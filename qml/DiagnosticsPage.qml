@@ -6,8 +6,8 @@ import QtQuick.Controls.Material
 import QtQuick.Layouts
 import ObdReadr
 
-// Fault codes, health checks on the live data, readiness monitors and the
-// car's own test results.
+// Fault codes, the car itself, health checks on the live data, readiness
+// monitors and the car's own test results.
 Page {
     id: page
 
@@ -38,6 +38,7 @@ Page {
             id: tabs
             Layout.fillWidth: true
             TabButton { text: qsTr("Codes") }
+            TabButton { text: qsTr("Car") }
             TabButton { text: qsTr("Health") }
             TabButton { text: qsTr("Readiness") }
             TabButton { text: qsTr("Tests") }
@@ -50,6 +51,7 @@ Page {
         currentIndex: tabs.currentIndex
 
         CodesView {}
+        CarView {}
         HealthView {}
         ReadinessView {}
         TestsView {}

@@ -100,6 +100,16 @@ class ObdSession : public QObject
     Q_PROPERTY(bool keepScreenOn READ keepScreenOn WRITE setKeepScreenOn NOTIFY settingsChanged)
     Q_PROPERTY(bool alertsEnabled READ alertsEnabled WRITE setAlertsEnabled NOTIFY settingsChanged)
     Q_PROPERTY(int alertRpm READ alertRpm WRITE setAlertRpm NOTIFY settingsChanged)
+    // The car, for fault codes and web searches: what the user gave
+    // (settings car/*), empty or 0 where the VIN should tell.
+    Q_PROPERTY(QString carMake READ carMake WRITE setCarMake NOTIFY carChanged)
+    Q_PROPERTY(QString carModel READ carModel WRITE setCarModel NOTIFY carChanged)
+    Q_PROPERTY(int carYear READ carYear WRITE setCarYear NOTIFY carChanged)
+    // What the last VIN read (kept in car/vin) says: {vin, make, country, year}.
+    Q_PROPERTY(QVariantMap vinInfo READ vinInfo NOTIFY carChanged)
+    // Read from the car by readCarInfo(): {busy, read, standard, fuelType,
+    // ecus, calibrations, cvns, values: [{name, value}]}.
+    Q_PROPERTY(QVariantMap carInfo READ carInfo NOTIFY carInfoChanged)
 
 public:
     enum State { Disconnected, Connecting, Initializing, Discovering, Running, Failed };
@@ -137,6 +147,22 @@ public:
     bool milOn() const { return m_milOn; }
     QString dtcStatus() const { return m_dtcStatus; }
     QVariantList dtcCodes() const { return m_dtcCodes; }
+    QString carMake() const { return m_carMake; }
+    void setCarMake(const QString &make);
+    QString carModel() const { return m_carModel; }
+    void setCarModel(const QString &model);
+    int carYear() const { return m_carYear; }
+    void setCarYear(int year);
+    QVariantMap vinInfo() const;
+    QVariantMap carInfo() const { return m_carInfo; }
+    // The OBD standard, fuel type, distances (mode 01) and the ECUs' names
+    // and calibrations (mode 09).
+    Q_INVOKABLE void readCarInfo();
+    // A code typed by hand: {valid, code, carMake (looked up for), description,
+    // make (whose definition), makerSpecific, found}; read codes have the same.
+    Q_INVOKABLE QVariantMap lookupCode(const QString &text) const;
+    // A web search for the code with this car's make, model and year.
+    Q_INVOKABLE QUrl codeSearchUrl(const QString &code) const;
     QVariantList readiness() const { return m_readiness; }
     // The freeze frame (mode 02): {code, values: [{name, value}]}, read after
     // the codes when there are stored ones; empty when the car keeps none.
@@ -293,6 +319,8 @@ signals:
     void settingsChanged();
     void backgroundChanged();
     void alertRaised(const QString &title, const QString &text);
+    void carChanged();
+    void carInfoChanged();
 
 private:
     using TransportFactory = std::function<Transport *()>;
@@ -360,6 +388,14 @@ private:
     alerts::Monitor m_alerts;
     bool m_alertsEnabled = true;
     int m_alertRpm = 0;
+    QString m_carMake;
+    QString m_carModel;
+    int m_carYear = 0;
+    QVariantMap m_carInfo;
+    QString lastVin() const;
+    QString codeMake() const; // the make fault codes are looked up for
+    QVariantMap codeEntry(const QString &code) const;
+    void redescribeCodes();
     QTimer m_milTimer; // polls the check engine light for alerts
     std::optional<battery::Test> m_battery;
     bool m_batteryVoltsNext = true;

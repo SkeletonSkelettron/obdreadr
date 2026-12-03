@@ -111,7 +111,9 @@ QML (qml/): Main → ConnectPage → DashboardPage (5 tabs) → DiagnosticsPage,
 | --- | --- |
 | `src/obd/pids.*` | Mode 01 PID table (name, unit, range, decimals, formula, favorite) and `pace()` |
 | `src/obd/elmparser.*` | ELM327 text: lines, errors, payloads, support masks, ISO-TP messages, CAN headers, multi-PID answers, VIN |
-| `src/obd/dtc.*` | Fault codes (modes 03/07/0A) and their descriptions |
+| `src/obd/dtc.*` | Fault codes (modes 03/07/0A) and their lookup in `data/dtc_codes.tsv` by make |
+| `src/obd/vin.*` | Make (WMI table), country and model year from a VIN |
+| `data/` | `dtc_codes.tsv` (from dtc-database, MIT, made by `make_dtc_codes.py`), bundled as `:/data/dtc_codes.tsv` |
 | `src/obd/monitors.*` | Readiness (PID 01) and mode 06 test results |
 | `src/obd/batching.*` | How many PIDs go in one request, learned from the adapter's failures |
 | `src/obd/simecu.*` | Simulated adapter + car (engine 7E8, transmission 7E9), headers on or off, multi-PID, response counts: demo mode and the tests |
@@ -233,6 +235,27 @@ Things worth knowing before changing them:
   the functional address (`7DF` or `18DB33F1`, from `m_canHeaderChars`)
   after it on CAN; `elm::customPayload` finds the answer. Never batched,
   medium pace, unknown to fuel, health and alerts.
+- **Fault code lookup.** `dtc::lookup(code, make)` reads `data/dtc_codes.tsv`
+  (CODE, MAKE, TEXT; MAKE empty for generic) once from the resource. A
+  generic code (not P1xxx, P30-P33xx, B1/B2, C1/C2, U1/U2) gets its generic
+  text even when a maker has its own row, since those rows are often causes,
+  not meanings; a maker's code gets the car's make's text, else one of its
+  group (`family()`: Lexus/Toyota, Kia/Hyundai, the GM makes, ...), else
+  nothing and `describe` gives the category. The make is `car/make`, else
+  the VIN's (`vin::make`, the last VIN kept in `car/vin`); setting it
+  redescribes the codes read. The descriptions stay in English (the owner
+  wants the originals). To refresh the list: download dtc-database's
+  `data/dtc_codes.db` and run `python data/make_dtc_codes.py <db>`.
+- **Car tab** (`CarView.qml`, Diagnostics): `carMake`/`carModel`/`carYear`
+  (settings `car/make`, `car/model`, `car/year`), `vinInfo` and
+  `readCarInfo()`: PIDs 1C (standard) and 51 (fuel type) through
+  `obd::standardName`/`fuelTypeName`, A6, 31, 21, 30, 4E, 4D when
+  supported, then 090A (ECU names), 0904 (calibration IDs) and 0906 (CVNs),
+  split by `elm::mode09Items`. Mode 09 answers from several ECUs need
+  headers on (Faster requests) to come apart on CAN; without them the
+  frames of two ECUs could mix, and items that do not split exactly are
+  dropped. `codeSearchUrl` builds a Google search for code, make, model and
+  year.
 - **Recording viewer.** `RecordingViewer` (QML type, `path`) parses a CSV
   with `recording::parse`, makes one `SensorSeries` per column with
   readings (retention unlimited) and a summary with `recording::summarize`
@@ -257,6 +280,7 @@ Things worth knowing before changing them:
   menu.
 - Settings (QSettings): `ui/language`, `wifi/*`, `bt/*`, `connect/auto`, `connect/last`, `connect/fast`,
   `alerts/enabled`, `alerts/rpm`, `custom/sensors`, `accel/best100`,
+  `car/make`, `car/model`, `car/year`, `car/vin`,
   `reminder/address`, `reminder/name`,
   `sensors/active`, `sensors/pinned`, `view/window`, `view/tab`,
   `view/keepScreenOn`, `record/all`, `background/enabled`, `fuel/type`,
@@ -314,7 +338,8 @@ C++ outside QObject classes uses `QCoreApplication::translate("Context",
 Monitors) so lupdate finds it; table strings use `QT_TRANSLATE_NOOP`
 (PID names: `obd::displayName`). Recordings keep the English PID names in
 their CSV header, which the viewer maps back with `obd::pidByName`. The
-fault code descriptions in `dtc.cpp` are not translated yet.
+fault code descriptions stay in English on purpose (the owner prefers the
+originals).
 
 ## CI and releases
 
@@ -364,4 +389,3 @@ error annotation. Unauthenticated API calls are limited to 60 an hour.
   improve the MAF and speed-density estimates.
 - Starting by itself when the adapter appears (a boot or Bluetooth receiver
   and a Qt service process); today the app must be opened to connect.
-- Georgian descriptions of the fault codes (`dtc.cpp`).

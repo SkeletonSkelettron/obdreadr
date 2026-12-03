@@ -174,6 +174,21 @@ QString SimEcu::obdCommand(const QString &request, double t)
 
     if (mode == 0x09 && pid == 0x02)
         return prefix + canAnswer(bytes({0x49, 0x02, 0x01}) + vin().toLatin1());
+    // Calibration IDs (16 bytes), their verification numbers and ECU
+    // names (20 bytes): the engine has two calibrations, the gearbox one.
+    if (mode == 0x09 && pid == 0x04) {
+        const auto calid = [](const char *id) { return QByteArray(id).leftJustified(16, '\0'); };
+        return prefix + reply({Message{kEngine, bytes({0x49, 0x04, 0x02}) + calid("SIMECM-1234") + calid("SIMOBD-0042")},
+                               Message{kTransmission, bytes({0x49, 0x04, 0x01}) + calid("SIMTCM-0007")}});
+    }
+    if (mode == 0x09 && pid == 0x06)
+        return prefix + reply({Message{kEngine, bytes({0x49, 0x06, 0x02, 0x1A, 0x2B, 0x3C, 0x4D, 0x00, 0x00, 0x12, 0x34})},
+                               Message{kTransmission, bytes({0x49, 0x06, 0x01, 0xCA, 0xFE, 0x00, 0x01})}});
+    if (mode == 0x09 && pid == 0x0A) {
+        const auto name = [](const char *n) { return QByteArray(n, 20); };
+        return prefix + reply({Message{kEngine, bytes({0x49, 0x0A, 0x01}) + name("ECM\0-EngineControl\0\0")},
+                               Message{kTransmission, bytes({0x49, 0x0A, 0x01}) + name("TCM\0-TransmissionCtl")}});
+    }
 
     return prefix + QStringLiteral("NO DATA");
 }

@@ -32,11 +32,21 @@ car through an ELM327 OBD-II adapter and draws it as scrolling charts.
 
   Pick the charted sensors in ⋮ → Charted sensors and the compared ones in
   ⋮ → Compared sensors.
-- **Diagnostics** (⋮ → Diagnostics), in four tabs:
+- **Diagnostics** (⋮ → Diagnostics), in six tabs:
   - **Codes**: the check engine light, stored (mode 03), pending (07) and
-    permanent (0A) fault codes with short descriptions, the freeze frame
+    permanent (0A) fault codes with their descriptions, the freeze frame
     (mode 02: engine speed, load, temperatures and more at the moment the
-    code was stored), and clearing them (04).
+    code was stored), and clearing them (04). Any code can be looked up by
+    hand, and each has a button that searches the web for it with the car's
+    make, model and year. About 16,000 definitions are built in: the
+    generic ones, and for the makers' own codes (P1xxx, B1, C1, U1 ...)
+    those of 33 makes, looked up for the car's make.
+  - **Car**: the make, model and year (for the codes and searches; left
+    empty, the make and year come from the VIN), what the VIN tells (make,
+    country, model year), and what the car reports over OBD: the standard
+    it was built to, fuel type, distance since the codes were cleared and
+    with the light on, the odometer where the car has one, and each control
+    unit's name and calibration (software) IDs (mode 09).
   - **Health**: checks on the live sensor data for problems that develop
     before a fault code: fuel trims (with a vacuum leak or fuel delivery
     pattern), charging and battery voltage, thermostat and overheating,
@@ -159,7 +169,9 @@ your own, add the repository secrets `ANDROID_KEYSTORE_BASE64`,
 | --- | --- |
 | `src/obd/pids.*` | Table of mode 01 PIDs: names, units, ranges and formulas |
 | `src/obd/elmparser.*` | Parsing ELM327 answers: errors, supported-PID masks, VIN |
-| `src/obd/dtc.*` | Fault codes: parsing modes 03/07/0A and short descriptions |
+| `src/obd/dtc.*` | Fault codes: parsing modes 03/07/0A and looking them up by make |
+| `src/obd/vin.*` | What a VIN tells: make, country, model year |
+| `data/` | The fault code list (`dtc_codes.tsv`) and the script that makes it |
 | `src/obd/monitors.*` | Readiness monitors and mode 06 test results |
 | `src/health.*` | Health checks on the live sensor data |
 | `src/fuel.*`, `src/fuelmeter.*` | Fuel consumption: estimates, integration, measurement, totals |
@@ -176,3 +188,7 @@ your own, add the repository secrets `ANDROID_KEYSTORE_BASE64`,
 ## License
 
 MIT, see [LICENSE](LICENSE).
+
+The fault code descriptions in `data/dtc_codes.tsv` come from
+[dtc-database](https://github.com/Wal33D/dtc-database) by Wal33D (Waleed
+Judah), MIT licensed, see [data/dtc_codes_LICENSE.txt](data/dtc_codes_LICENSE.txt).

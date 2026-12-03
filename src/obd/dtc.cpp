@@ -3,131 +3,80 @@
 #include "obd/elmparser.h"
 
 #include <QByteArray>
+#include <QFile>
 #include <QHash>
 #include <QList>
+#include <QRegularExpression>
 
 namespace dtc {
 
 namespace {
 
-QHash<QString, QString> table()
+struct Codes {
+    QHash<QString, QString> generic;               // code -> text
+    QHash<QString, QHash<QString, QString>> makes; // code -> make key -> text
+};
+
+// data/dtc_codes.tsv, read once: "CODE<TAB>MAKE<TAB>TEXT", MAKE empty for generic.
+const Codes &codes()
 {
-    QHash<QString, QString> t = {
-        {"P0010", "Camshaft position actuator circuit, bank 1"},
-        {"P0011", "Camshaft timing over-advanced, bank 1"},
-        {"P0012", "Camshaft timing over-retarded, bank 1"},
-        {"P0016", "Crankshaft/camshaft position correlation, bank 1"},
-        {"P0030", "O2 sensor heater control circuit, bank 1 sensor 1"},
-        {"P0100", "Mass air flow circuit malfunction"},
-        {"P0101", "Mass air flow circuit range/performance"},
-        {"P0102", "Mass air flow circuit low"},
-        {"P0103", "Mass air flow circuit high"},
-        {"P0105", "Manifold pressure circuit malfunction"},
-        {"P0106", "Manifold pressure range/performance"},
-        {"P0107", "Manifold pressure circuit low"},
-        {"P0108", "Manifold pressure circuit high"},
-        {"P0110", "Intake air temperature circuit malfunction"},
-        {"P0112", "Intake air temperature circuit low"},
-        {"P0113", "Intake air temperature circuit high"},
-        {"P0115", "Coolant temperature circuit malfunction"},
-        {"P0116", "Coolant temperature range/performance"},
-        {"P0117", "Coolant temperature circuit low"},
-        {"P0118", "Coolant temperature circuit high"},
-        {"P0120", "Throttle position sensor circuit malfunction"},
-        {"P0121", "Throttle position sensor range/performance"},
-        {"P0122", "Throttle position sensor circuit low"},
-        {"P0123", "Throttle position sensor circuit high"},
-        {"P0125", "Coolant temperature too low for closed loop"},
-        {"P0128", "Thermostat: coolant below regulating temperature"},
-        {"P0130", "O2 sensor circuit, bank 1 sensor 1"},
-        {"P0131", "O2 sensor low voltage, bank 1 sensor 1"},
-        {"P0132", "O2 sensor high voltage, bank 1 sensor 1"},
-        {"P0133", "O2 sensor slow response, bank 1 sensor 1"},
-        {"P0134", "O2 sensor no activity, bank 1 sensor 1"},
-        {"P0135", "O2 sensor heater circuit, bank 1 sensor 1"},
-        {"P0136", "O2 sensor circuit, bank 1 sensor 2"},
-        {"P0137", "O2 sensor low voltage, bank 1 sensor 2"},
-        {"P0138", "O2 sensor high voltage, bank 1 sensor 2"},
-        {"P0139", "O2 sensor slow response, bank 1 sensor 2"},
-        {"P0140", "O2 sensor no activity, bank 1 sensor 2"},
-        {"P0141", "O2 sensor heater circuit, bank 1 sensor 2"},
-        {"P0150", "O2 sensor circuit, bank 2 sensor 1"},
-        {"P0155", "O2 sensor heater circuit, bank 2 sensor 1"},
-        {"P0161", "O2 sensor heater circuit, bank 2 sensor 2"},
-        {"P0170", "Fuel trim malfunction, bank 1"},
-        {"P0171", "System too lean, bank 1"},
-        {"P0172", "System too rich, bank 1"},
-        {"P0173", "Fuel trim malfunction, bank 2"},
-        {"P0174", "System too lean, bank 2"},
-        {"P0175", "System too rich, bank 2"},
-        {"P0190", "Fuel rail pressure sensor circuit"},
-        {"P0200", "Injector circuit malfunction"},
-        {"P0217", "Engine overheat condition"},
-        {"P0230", "Fuel pump primary circuit"},
-        {"P0234", "Turbocharger overboost"},
-        {"P0299", "Turbocharger underboost"},
-        {"P0300", "Random or multiple cylinder misfire detected"},
-        {"P0325", "Knock sensor 1 circuit, bank 1"},
-        {"P0327", "Knock sensor 1 circuit low, bank 1"},
-        {"P0328", "Knock sensor 1 circuit high, bank 1"},
-        {"P0335", "Crankshaft position sensor A circuit"},
-        {"P0336", "Crankshaft position sensor A range/performance"},
-        {"P0340", "Camshaft position sensor circuit, bank 1"},
-        {"P0341", "Camshaft position sensor range/performance, bank 1"},
-        {"P0400", "EGR flow malfunction"},
-        {"P0401", "EGR flow insufficient"},
-        {"P0402", "EGR flow excessive"},
-        {"P0403", "EGR circuit malfunction"},
-        {"P0420", "Catalyst efficiency below threshold, bank 1"},
-        {"P0430", "Catalyst efficiency below threshold, bank 2"},
-        {"P0440", "Evaporative emission system malfunction"},
-        {"P0441", "Evaporative emission system incorrect purge flow"},
-        {"P0442", "Evaporative emission system small leak"},
-        {"P0443", "Evaporative emission purge valve circuit"},
-        {"P0446", "Evaporative emission vent control circuit"},
-        {"P0455", "Evaporative emission system large leak"},
-        {"P0456", "Evaporative emission system very small leak"},
-        {"P0457", "Evaporative emission leak (fuel cap loose or off)"},
-        {"P0480", "Cooling fan 1 control circuit"},
-        {"P0500", "Vehicle speed sensor malfunction"},
-        {"P0505", "Idle control system malfunction"},
-        {"P0506", "Idle speed lower than expected"},
-        {"P0507", "Idle speed higher than expected"},
-        {"P0562", "System voltage low"},
-        {"P0563", "System voltage high"},
-        {"P0571", "Brake switch A circuit"},
-        {"P0600", "Serial communication link"},
-        {"P0601", "Control module memory checksum error"},
-        {"P0606", "Control module processor fault"},
-        {"P0700", "Transmission control system malfunction"},
-        {"P0705", "Transmission range sensor circuit"},
-        {"P0715", "Input/turbine speed sensor circuit"},
-        {"P0720", "Output speed sensor circuit"},
-        {"P0730", "Incorrect gear ratio"},
-        {"P0740", "Torque converter clutch circuit"},
-        {"P0741", "Torque converter clutch stuck off"},
-        {"P2096", "Post-catalyst fuel trim too lean, bank 1"},
-        {"P2097", "Post-catalyst fuel trim too rich, bank 1"},
-        {"P2135", "Throttle position sensor A/B voltage correlation"},
-        {"P2187", "System too lean at idle, bank 1"},
-        {"P2188", "System too rich at idle, bank 1"},
-        {"U0001", "High speed CAN communication bus"},
-        {"U0100", "Lost communication with engine control module"},
-        {"U0101", "Lost communication with transmission control module"},
-        {"U0121", "Lost communication with ABS control module"},
-        {"U0140", "Lost communication with body control module"},
-        {"U0155", "Lost communication with instrument cluster"},
+    static const Codes kCodes = [] {
+        Codes c;
+        QFile file(QStringLiteral(":/data/dtc_codes.tsv"));
+        if (!file.open(QIODevice::ReadOnly))
+            return c;
+        const QByteArray data = file.readAll();
+        for (const QByteArray &line : data.split('\n')) {
+            const QList<QByteArray> fields = line.split('\t');
+            if (fields.size() != 3)
+                continue;
+            const QString code = QString::fromLatin1(fields.at(0));
+            const QString text = QString::fromUtf8(fields.at(2));
+            if (fields.at(1).isEmpty())
+                c.generic.insert(code, text);
+            else
+                c.makes[code].insert(QString::fromLatin1(fields.at(1)), text);
+        }
+        return c;
+    }();
+    return kCodes;
+}
+
+// Makes that share a maker's codes, the car's own first.
+QStringList family(const QString &key)
+{
+    static const QList<QStringList> kGroups = {
+        {QStringLiteral("GM"), QStringLiteral("CHEVY"), QStringLiteral("GMC"), QStringLiteral("BUICK"),
+         QStringLiteral("CADILLAC"), QStringLiteral("PONTIAC"), QStringLiteral("OLDSMOBILE"),
+         QStringLiteral("SATURN"), QStringLiteral("GEO")},
+        {QStringLiteral("FORD"), QStringLiteral("LINCOLN"), QStringLiteral("MERCURY")},
+        {QStringLiteral("CHRYSLER"), QStringLiteral("DODGE"), QStringLiteral("JEEP"), QStringLiteral("PLYMOUTH")},
+        {QStringLiteral("TOYOTA"), QStringLiteral("LEXUS")},
+        {QStringLiteral("HONDA"), QStringLiteral("ACURA")},
+        {QStringLiteral("NISSAN"), QStringLiteral("INFINITI")},
+        {QStringLiteral("VOLKSWAGEN"), QStringLiteral("AUDI")},
+        {QStringLiteral("KIA"), QStringLiteral("HYUNDAI")},
     };
-    for (int n = 1; n <= 12; ++n) {
-        const QString cylinder = QString::number(n);
-        t.insert(QStringLiteral("P03%1").arg(n, 2, 10, QLatin1Char('0')),
-                 QStringLiteral("Cylinder %1 misfire detected").arg(cylinder));
-        t.insert(QStringLiteral("P02%1").arg(n, 2, 10, QLatin1Char('0')),
-                 QStringLiteral("Injector circuit, cylinder %1").arg(cylinder));
-        t.insert(QStringLiteral("P03%1").arg(50 + n, 2, 10, QLatin1Char('0')),
-                 QStringLiteral("Ignition coil %1 circuit").arg(cylinder));
+    for (const QStringList &group : kGroups) {
+        if (group.contains(key)) {
+            QStringList keys = {key};
+            for (const QString &other : group)
+                if (other != key)
+                    keys << other;
+            return keys;
+        }
     }
-    return t;
+    return {key};
+}
+
+QString makeLabel(const QString &key)
+{
+    static const QHash<QString, QString> kLabels = {
+        {QStringLiteral("CHEVY"), QStringLiteral("Chevrolet")}, {QStringLiteral("GM"), QStringLiteral("GM")},
+        {QStringLiteral("GMC"), QStringLiteral("GMC")},         {QStringLiteral("BMW"), QStringLiteral("BMW")},
+    };
+    const QString label = kLabels.value(key);
+    return label.isEmpty() ? key.left(1) + key.mid(1).toLower() : label;
 }
 
 QString category(const QString &code)
@@ -204,11 +153,72 @@ QStringList parse(const QStringList &lines, quint8 service)
     return codes;
 }
 
-QString describe(const QString &code)
+QString normalize(const QString &text)
 {
-    static const QHash<QString, QString> kTable = table();
-    const QString known = kTable.value(code);
-    return known.isEmpty() ? category(code) : known;
+    static const QRegularExpression kCode(QStringLiteral("^[PBCU][0-3][0-9A-F]{3}$"));
+    const QString code = text.trimmed().toUpper();
+    return kCode.match(code).hasMatch() ? code : QString();
+}
+
+bool isMakerSpecific(const QString &code)
+{
+    if (code.size() != 5)
+        return false;
+    const QChar system = code.at(0);
+    const QChar group = code.at(1);
+    if (system == QLatin1Char('P'))
+        return group == QLatin1Char('1') || (group == QLatin1Char('3') && code.at(2) <= QLatin1Char('3'));
+    return group == QLatin1Char('1') || group == QLatin1Char('2');
+}
+
+QString makeKey(const QString &make)
+{
+    QString key = make.toUpper();
+    key.remove(QRegularExpression(QStringLiteral("[^A-Z]")));
+    static const QHash<QString, QString> kAliases = {
+        {QStringLiteral("CHEVROLET"), QStringLiteral("CHEVY")},
+        {QStringLiteral("MERCEDESBENZ"), QStringLiteral("MERCEDES")},
+        {QStringLiteral("VW"), QStringLiteral("VOLKSWAGEN")},
+        {QStringLiteral("GENERALMOTORS"), QStringLiteral("GM")},
+    };
+    return kAliases.value(key, key);
+}
+
+Definition lookup(const QString &code, const QString &make)
+{
+    Definition d;
+    const QString c = normalize(code);
+    if (c.isEmpty())
+        return d;
+    d.makerSpecific = isMakerSpecific(c);
+    const Codes &list = codes();
+    const QString generic = list.generic.value(c);
+    // A generic code means the same on every car; the list's maker rows
+    // for those are often causes rather than the meaning.
+    if (!d.makerSpecific && !generic.isEmpty()) {
+        d.text = generic;
+        return d;
+    }
+    const QString key = makeKey(make);
+    if (!key.isEmpty()) {
+        const QHash<QString, QString> byMake = list.makes.value(c);
+        for (const QString &k : family(key)) {
+            const QString text = byMake.value(k);
+            if (!text.isEmpty()) {
+                d.text = text;
+                d.make = makeLabel(k);
+                return d;
+            }
+        }
+    }
+    d.text = generic;
+    return d;
+}
+
+QString describe(const QString &code, const QString &make)
+{
+    const Definition d = lookup(code, make);
+    return d.text.isEmpty() ? category(normalize(code)) : d.text;
 }
 
 } // namespace dtc

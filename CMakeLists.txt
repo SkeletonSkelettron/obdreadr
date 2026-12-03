@@ -25,6 +25,7 @@ qt_add_executable(obdreadr
     src/obd/dtc.h src/obd/dtc.cpp
     src/obd/monitors.h src/obd/monitors.cpp
     src/obd/batching.h src/obd/batching.cpp
+    src/obd/vin.h src/obd/vin.cpp
     src/transport/transport.h
     src/transport/tcptransport.h src/transport/tcptransport.cpp
     src/transport/simtransport.h src/transport/simtransport.cpp
@@ -83,7 +84,11 @@ qt_add_qml_module(obdreadr
         qml/LogPage.qml
         qml/FuelView.qml
         qml/FuelPage.qml
+        qml/CarView.qml
 )
+
+# Fault code definitions (data/make_dtc_codes.py, MIT), read as :/data/dtc_codes.tsv.
+qt_add_resources(obdreadr dtc_codes PREFIX / FILES data/dtc_codes.tsv)
 
 target_include_directories(obdreadr PRIVATE src)
 
@@ -143,6 +148,7 @@ if(NOT ANDROID)
             src/obd/dtc.cpp
             src/obd/monitors.cpp
             src/obd/batching.cpp
+            src/obd/vin.cpp
             src/recorder.cpp
             src/sensorseries.cpp
             src/health.cpp
@@ -153,6 +159,7 @@ if(NOT ANDROID)
             src/accel.cpp
             src/fuel.cpp
             src/fuelmeter.h src/fuelmeter.cpp)
+        qt_add_resources(tst_obd dtc_codes PREFIX / FILES data/dtc_codes.tsv)
         target_include_directories(tst_obd PRIVATE src)
         target_link_libraries(tst_obd PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Test)
         add_test(NAME tst_obd COMMAND tst_obd)

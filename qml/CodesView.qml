@@ -6,7 +6,8 @@ import QtQuick.Controls.Material
 import QtQuick.Layouts
 import ObdReadr
 
-// Diagnostic trouble codes: read them, and clear them (mode 04).
+// Diagnostic trouble codes: read them, clear them (mode 04), look any code
+// up by hand and search the web for one.
 Item {
     id: page
 
@@ -14,6 +15,21 @@ Item {
     readonly property var kindColors: ({ stored: "#EF9A9A", pending: "#FFE082", permanent: "#CE93D8" })
     readonly property var kindNames: ({ stored: qsTr("Stored"), pending: qsTr("Pending"), permanent: qsTr("Permanent") })
     readonly property color statusColor: ObdSession.milOn || ObdSession.dtcCodes.length > 0 ? "#FFAB91" : "#A5D6A7"
+
+    // Where a code's description comes from, when that matters: a maker's
+    // own definition, or none for this make.
+    function sourceText(code) {
+        if ((code.make ?? "") !== "")
+            return qsTr("Definition for %1").arg(code.make)
+        if (code.makerSpecific === true && code.found !== true)
+            return (code.carMake ?? "") !== "" ? qsTr("Specific to the maker; not in the list for %1.").arg(code.carMake)
+                                              : qsTr("Specific to the maker: set the make on the Car tab.")
+        return ""
+    }
+
+    function searchOnline(code) {
+        Qt.openUrlExternally(ObdSession.codeSearchUrl(code))
+    }
 
     Component.onCompleted: {
         if (page.running && !ObdSession.dtcRead)
@@ -32,52 +48,133 @@ Item {
             width: list.width
             padding: 12
 
-            Card {
+            ColumnLayout {
                 width: parent.width
-                padding: 14
+                spacing: 12
 
-                ColumnLayout {
-                    anchors.fill: parent
-                    spacing: 10
+                Card {
+                    Layout.fillWidth: true
+                    padding: 14
 
-                    RowLayout {
-                        Layout.fillWidth: true
+                    ColumnLayout {
+                        anchors.fill: parent
                         spacing: 10
-                        Rectangle {
-                            implicitWidth: 14
-                            implicitHeight: 14
-                            radius: 7
-                            visible: ObdSession.dtcRead
-                            color: page.statusColor
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 10
+                            Rectangle {
+                                implicitWidth: 14
+                                implicitHeight: 14
+                                radius: 7
+                                visible: ObdSession.dtcRead
+                                color: page.statusColor
+                            }
+                            Label {
+                                Layout.fillWidth: true
+                                wrapMode: Text.Wrap
+                                font.pixelSize: 15
+                                color: ObdSession.dtcRead ? page.statusColor : Material.foreground
+                                text: ObdSession.dtcStatus !== "" ? ObdSession.dtcStatus
+                                      : page.running ? qsTr("Press Read to ask the car for its fault codes.")
+                                      : qsTr("Connect to the car to read its fault codes.")
+                            }
+                            BusyIndicator {
+                                implicitWidth: 32
+                                implicitHeight: 32
+                                running: ObdSession.dtcBusy
+                                visible: running
+                            }
+                        }
+                        RowLayout {
+                            Button {
+                                highlighted: true
+                                text: qsTr("Read")
+                                enabled: page.running && !ObdSession.dtcBusy
+                                onClicked: ObdSession.readCodes()
+                            }
+                            Button {
+                                flat: true
+                                text: qsTr("Clear codes…")
+                                enabled: page.running && !ObdSession.dtcBusy && ObdSession.dtcRead
+                                onClicked: confirm.open()
+                            }
+                        }
+                    }
+                }
+
+                // Any code by hand, e.g. one a garage or another reader gave.
+                Card {
+                    id: lookupCard
+
+                    property var result: ({})
+
+                    function refresh() {
+                        lookupCard.result = ObdSession.lookupCode(lookupField.text)
+                    }
+
+                    Layout.fillWidth: true
+                    padding: 14
+
+                    Connections {
+                        target: ObdSession
+                        function onCarChanged() { lookupCard.refresh() }
+                    }
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        spacing: 6
+
+                        TextField {
+                            id: lookupField
+                            Layout.fillWidth: true
+                            placeholderText: qsTr("Look up a code, e.g. P0420")
+                            inputMethodHints: Qt.ImhPreferUppercase | Qt.ImhNoPredictiveText
+                            onTextChanged: lookupCard.refresh()
                         }
                         Label {
                             Layout.fillWidth: true
+                            visible: lookupField.text.trim() !== "" && lookupCard.result.valid !== true
                             wrapMode: Text.Wrap
-                            font.pixelSize: 15
-                            color: ObdSession.dtcRead ? page.statusColor : Material.foreground
-                            text: ObdSession.dtcStatus !== "" ? ObdSession.dtcStatus
-                                  : page.running ? qsTr("Press Read to ask the car for its fault codes.")
-                                  : qsTr("Connect to the car to read its fault codes.")
+                            font.pixelSize: 12
+                            color: Theme.muted
+                            text: qsTr("A code is a letter (P, B, C or U) and four characters, e.g. P0420.")
                         }
-                        BusyIndicator {
-                            implicitWidth: 32
-                            implicitHeight: 32
-                            running: ObdSession.dtcBusy
-                            visible: running
+                        RowLayout {
+                            Layout.fillWidth: true
+                            visible: lookupCard.result.valid === true
+                            spacing: 14
+                            Label {
+                                Layout.alignment: Qt.AlignTop
+                                font.pixelSize: 20
+                                font.weight: Font.Medium
+                                font.family: "monospace"
+                                color: Theme.accent
+                                text: lookupCard.result.code ?? ""
+                            }
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 2
+                                Label {
+                                    Layout.fillWidth: true
+                                    wrapMode: Text.Wrap
+                                    text: lookupCard.result.description ?? ""
+                                }
+                                Label {
+                                    Layout.fillWidth: true
+                                    visible: text !== ""
+                                    wrapMode: Text.Wrap
+                                    font.pixelSize: 12
+                                    color: Theme.muted
+                                    text: lookupCard.result.valid === true ? page.sourceText(lookupCard.result) : ""
+                                }
+                            }
                         }
-                    }
-                    RowLayout {
                         Button {
-                            highlighted: true
-                            text: qsTr("Read")
-                            enabled: page.running && !ObdSession.dtcBusy
-                            onClicked: ObdSession.readCodes()
-                        }
-                        Button {
+                            visible: lookupCard.result.valid === true
                             flat: true
-                            text: qsTr("Clear codes…")
-                            enabled: page.running && !ObdSession.dtcBusy && ObdSession.dtcRead
-                            onClicked: confirm.open()
+                            text: qsTr("Search online")
+                            onClicked: page.searchOnline(lookupCard.result.code)
                         }
                     }
                 }
@@ -125,6 +222,20 @@ Item {
                         text: page.kindNames[codeItem.modelData.kind]
                     }
                     Label {
+                        Layout.fillWidth: true
+                        visible: text !== ""
+                        wrapMode: Text.Wrap
+                        font.pixelSize: 12
+                        color: Theme.muted
+                        text: page.sourceText(codeItem.modelData)
+                    }
+                    Button {
+                        Layout.leftMargin: -8
+                        flat: true
+                        text: qsTr("Search online")
+                        onClicked: page.searchOnline(codeItem.modelData.code)
+                    }
+                    Label {
                         Layout.topMargin: 8
                         Layout.fillWidth: true
                         visible: codeItem.hasFrame
@@ -165,7 +276,7 @@ Item {
             wrapMode: Text.Wrap
             opacity: 0.6
             font.pixelSize: 12
-            text: qsTr("Stored codes turned the check engine light on. Pending codes were seen once and wait for confirmation. Permanent codes stay until the car itself finds the fault gone; clearing does not remove them. Codes starting P1, B1, C1 or U1 are specific to the car's maker.")
+            text: qsTr("Stored codes turned the check engine light on. Pending codes were seen once and wait for confirmation. Permanent codes stay until the car itself finds the fault gone; clearing does not remove them. Codes starting P1, B1, C1 or U1 are specific to the car's maker, so they are looked up for the make on the Car tab. Descriptions come from the dtc-database list (MIT licence).")
         }
     }
 

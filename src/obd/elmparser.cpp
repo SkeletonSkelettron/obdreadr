@@ -398,6 +398,38 @@ QString parseVin(const QStringList &lines)
     return vin.right(17);
 }
 
+QList<QByteArray> mode09Items(const QStringList &lines, quint8 pid, int itemBytes)
+{
+    QList<QByteArray> items;
+    QByteArray legacy;
+    for (const QByteArray &m : messages(lines)) {
+        if (m.size() < 4 || quint8(m.at(0)) != 0x49 || quint8(m.at(1)) != pid)
+            continue;
+        const QByteArray data = m.mid(3); // after 49 <pid> <count or line number>
+        if (data.size() % itemBytes == 0) {
+            for (qsizetype i = 0; i < data.size(); i += itemBytes)
+                items << data.mid(i, itemBytes);
+            continue;
+        }
+        legacy += data;
+        while (legacy.size() >= itemBytes) {
+            items << legacy.left(itemBytes);
+            legacy.remove(0, itemBytes);
+        }
+    }
+    return items;
+}
+
+QString printable(const QByteArray &item)
+{
+    QString text;
+    for (const char ch : item) {
+        if (ch >= 0x20 && ch < 0x7F)
+            text += QLatin1Char(ch);
+    }
+    return text.trimmed();
+}
+
 std::optional<double> parseVoltage(const QStringList &lines)
 {
     for (const QString &line : lines) {

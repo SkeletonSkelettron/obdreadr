@@ -86,6 +86,16 @@ bool takesResponseCount(const QStringList &lines);
 // or older one-line-per-message formats), or an empty string.
 QString parseVin(const QStringList &lines);
 
+// The items of a mode 09 answer to `pid` from every ECU: calibration IDs
+// (04, 16 bytes each), calibration verification numbers (06, 4 bytes) or
+// ECU names (0A, 20 bytes). A CAN message holds a count and whole items;
+// older protocols send four bytes per line.
+QList<QByteArray> mode09Items(const QStringList &lines, quint8 pid, int itemBytes);
+
+// The printable characters of an item, without padding ("ECM\0-Engine" ->
+// "ECM-Engine").
+QString printable(const QByteArray &item);
+
 // Battery voltage from an "AT RV" response such as "12.6V".
 std::optional<double> parseVoltage(const QStringList &lines);
 

@@ -34,6 +34,13 @@ int pidByName(const QString &name);
 // The name the session gives the adapter's battery reading.
 QString adapterVoltageName();
 
+// PID 1C: the OBD standard the car was built to ("EOBD (Europe)"), or
+// empty for a value not known.
+QString standardName(int value);
+
+// PID 51: the fuel the engine uses ("Petrol"), or empty.
+QString fuelTypeName(int value);
+
 // Decodes the data bytes that follow "41 <pid>" in a response.
 std::optional<double> decode(quint8 pid, const QByteArray &data);
 
