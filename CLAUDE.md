@@ -307,6 +307,16 @@ Things worth knowing before changing them:
   alert, emits `alertRaised` (Main.qml's banner) and calls
   `background::alert` (Android notification on the high-importance "alerts"
   channel). The monitor is reset only on a connection the user starts.
+- **Service reminders.** `service::` (`src/service.*`): items with km and
+  month intervals, `due()` (due when either ran out, soon in the last 10 %),
+  `odometer()`; the list in `service/items` (JSON; the defaults until the
+  first change, so their names follow the language). The odometer: PID A6
+  read this connection, else `service/odometer` (typed with `setOdometer`,
+  or the first A6 reading of a connection) plus the Fuel total's km since
+  (`service/odometerAppKm`; a total that went back counts from zero).
+  `pollCheckEngine` refreshes the list every minute and its first poll
+  calls `notifyServiceDue` (once a day, `service/notifiedOn`).
+  ServicePage is reached from Settings and from the start page's card.
 - **Settings page.** Everything that is not about one tab (connection,
   background, reminder, recording, alerts, custom sensors, language) is on
   `SettingsPage.qml`, reached from the start page's header and the dashboard
@@ -319,7 +329,9 @@ Things worth knowing before changing them:
   `view/keepScreenOn`, `record/all`, `background/enabled`, `fuel/type`,
   `fuel/engineLiters`, `fuel/correction`, `fuel/price`, `fuel/total/*`,
   `fuel/trip/*`, `fuel/history`, `fuel/drive/*`, `fuel/drives`,
-  `battery/history`, `dtc/history`.
+  `battery/history`, `dtc/history`, `service/items`, `service/odometer`,
+  `service/odometerAt`, `service/odometerAppKm`, `service/odometerSource`,
+  `service/notifiedOn`.
 
 ## Build and test
 

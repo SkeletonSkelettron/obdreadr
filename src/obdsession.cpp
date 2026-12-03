@@ -101,6 +101,7 @@ ObdSession::ObdSession(QObject *parent)
     m_alertsEnabled = settings.value(QStringLiteral("alerts/enabled"), true).toBool();
     m_batteryHistory = battery::historyFromJson(settings.value(QStringLiteral("battery/history")).toString());
     m_dtcHistory = dtchistory::fromJson(settings.value(QStringLiteral("dtc/history")).toString());
+    m_service = service::fromJson(settings.value(QStringLiteral("service/items")).toString());
     m_reportTimer.setSingleShot(true);
     m_reportTimer.setInterval(45000);
     connect(&m_reportTimer, &QTimer::timeout, this, &ObdSession::finishReport);
@@ -965,6 +966,9 @@ void ObdSession::pollCheckEngine()
         const bool baseline = !m_milBaselineDone;
         m_milBaselineDone = true;
         const QList<alerts::Alert> raised = m_alerts.setCheckEngine(m_clock.elapsed() / 1000.0, a & 0x80, a & 0x7F);
+        emit serviceChanged(); // the distance went on
+        if (baseline)
+            notifyServiceDue();
         // Read the codes in the background, so the alert can name them and
         // the history gets them without the Codes tab being opened.
         if (!raised.isEmpty()) {
@@ -1104,6 +1108,7 @@ void ObdSession::teardown()
     m_batteryAutoHeld = false;
     m_milBaselineDone = false;
     m_milAlerts.clear();
+    m_carOdometerSeen = false;
     if (m_testsBusy) {
         m_testsBusy = false;
         emit testsChanged();
@@ -1666,6 +1671,15 @@ void ObdSession::recordValue(int row, double t, double value)
     m_fuel->addSample(e.pid, t, value);
     if (m_alertsEnabled)
         deliver(m_alerts.addReading(e.pid, t, value));
+    if (e.pid == 0xA6 && !m_carOdometerSeen) {
+        // The car's own odometer becomes the reference for later, offline.
+        m_carOdometerSeen = true;
+        QSettings settings;
+        settings.setValue(QStringLiteral("service/odometer"), value);
+        settings.setValue(QStringLiteral("service/odometerAppKm"), m_fuel->totalTotals().km);
+        settings.setValue(QStringLiteral("service/odometerSource"), QStringLiteral("car"));
+        emit serviceChanged();
+    }
     if (e.pid == 0x0C && !m_battery) {
         if (value < 50)
             startAutoBatteryTest();
@@ -2659,4 +2673,159 @@ QString ObdSession::reportText()
     d.calibrations = m_carInfo.value(QStringLiteral("calibrations")).toStringList();
     d.cvns = m_carInfo.value(QStringLiteral("cvns")).toStringList();
     return report::build(d);
+}
+
+// --- Service reminders -------------------------------------------------------------
+
+double ObdSession::odometer() const
+{
+    const QSettings settings;
+    const double car = m_carOdometerSeen ? latestValue(0xA6, -1) : -1;
+    return service::odometer(car, settings.value(QStringLiteral("service/odometer"), -1.0).toDouble(),
+                             settings.value(QStringLiteral("service/odometerAppKm"), 0.0).toDouble(),
+                             m_fuel->totalTotals().km);
+}
+
+QString ObdSession::odometerSource() const
+{
+    if (m_carOdometerSeen)
+        return QStringLiteral("car");
+    return QSettings().value(QStringLiteral("service/odometerSource")).toString();
+}
+
+void ObdSession::setOdometer(double km)
+{
+    if (km < 0)
+        return;
+    QSettings settings;
+    settings.setValue(QStringLiteral("service/odometer"), km);
+    settings.setValue(QStringLiteral("service/odometerAppKm"), m_fuel->totalTotals().km);
+    settings.setValue(QStringLiteral("service/odometerAt"), QDate::currentDate().toString(Qt::ISODate));
+    settings.setValue(QStringLiteral("service/odometerSource"), QStringLiteral("typed"));
+    emit serviceChanged();
+}
+
+QString ObdSession::serviceNext(const service::Due &due) const
+{
+    if (due.state == service::State::Unknown)
+        return tr("Not known when it was last done: set it with Edit.");
+    QStringList parts;
+    if (due.hasKm) {
+        const QString km = QLocale().toString(std::abs(due.kmLeft), 'f', 0);
+        parts << (due.kmLeft > 0 ? tr("in %1 km").arg(km) : tr("%1 km overdue").arg(km));
+    }
+    if (due.hasDays) {
+        const int days = std::abs(due.daysLeft);
+        const QString when = days < 60 ? tr("%n day(s)", nullptr, days) : tr("%n month(s)", nullptr, days / 30);
+        parts << (due.daysLeft > 0 ? tr("in %1").arg(when) : tr("%1 overdue").arg(when));
+    }
+    return parts.join(QStringLiteral(" · "));
+}
+
+QVariantList ObdSession::serviceItems() const
+{
+    static const char *kStates[] = {"unknown", "ok", "soon", "due"};
+    const double km = odometer();
+    const QDate today = QDate::currentDate();
+    const QLocale locale;
+    QVariantList list;
+    for (const service::Item &item : m_service) {
+        const service::Due due = service::due(item, km, today);
+        QStringList last;
+        if (item.lastDate.isValid())
+            last << locale.toString(item.lastDate, QLocale::ShortFormat);
+        if (item.lastKm >= 0)
+            last << tr("%1 km").arg(locale.toString(item.lastKm, 'f', 0));
+        list << QVariantMap{
+            {QStringLiteral("name"), item.name},
+            {QStringLiteral("everyKm"), item.everyKm},
+            {QStringLiteral("everyMonths"), item.everyMonths},
+            {QStringLiteral("lastDate"), item.lastDate.isValid() ? item.lastDate.toString(Qt::ISODate) : QString()},
+            {QStringLiteral("lastText"), last.join(QStringLiteral(", "))},
+            {QStringLiteral("lastKm"), item.lastKm},
+            {QStringLiteral("state"), QString::fromLatin1(kStates[int(due.state)])},
+            {QStringLiteral("next"), serviceNext(due)},
+        };
+    }
+    return list;
+}
+
+QVariantList ObdSession::serviceAttention() const
+{
+    QVariantList list;
+    for (const QVariant &v : serviceItems()) {
+        const QString state = v.toMap().value(QStringLiteral("state")).toString();
+        if (state == QLatin1String("due") || state == QLatin1String("soon"))
+            list << v;
+    }
+    return list;
+}
+
+void ObdSession::serviceDone(int index)
+{
+    if (index < 0 || index >= m_service.size())
+        return;
+    m_service[index].lastDate = QDate::currentDate();
+    const double km = odometer();
+    if (km >= 0)
+        m_service[index].lastKm = km;
+    saveService();
+}
+
+QString ObdSession::saveServiceItem(int index, const QVariantMap &map)
+{
+    service::Item item;
+    item.name = map.value(QStringLiteral("name")).toString().trimmed();
+    item.everyKm = map.value(QStringLiteral("everyKm")).toInt();
+    item.everyMonths = map.value(QStringLiteral("everyMonths")).toInt();
+    const QString date = map.value(QStringLiteral("lastDate")).toString().trimmed();
+    item.lastDate = QDate::fromString(date, Qt::ISODate);
+    bool ok = false;
+    const double lastKm = map.value(QStringLiteral("lastKm")).toString().trimmed().toDouble(&ok);
+    item.lastKm = ok && lastKm >= 0 ? lastKm : -1;
+    if (item.name.isEmpty())
+        return tr("Give it a name.");
+    if (item.everyKm <= 0 && item.everyMonths <= 0)
+        return tr("Give a distance, a number of months, or both.");
+    if (!date.isEmpty() && !item.lastDate.isValid())
+        return tr("Write the date as year-month-day, e.g. 2026-12-03.");
+    if (index < 0 || index >= m_service.size())
+        m_service << item;
+    else
+        m_service[index] = item;
+    saveService();
+    return QString();
+}
+
+void ObdSession::removeServiceItem(int index)
+{
+    if (index < 0 || index >= m_service.size())
+        return;
+    m_service.removeAt(index);
+    saveService();
+}
+
+void ObdSession::saveService()
+{
+    QSettings().setValue(QStringLiteral("service/items"), service::toJson(m_service));
+    emit serviceChanged();
+}
+
+void ObdSession::notifyServiceDue()
+{
+    // Once a day at most, at the first check of a connection.
+    QSettings settings;
+    const QString today = QDate::currentDate().toString(Qt::ISODate);
+    if (!m_alertsEnabled || settings.value(QStringLiteral("service/notifiedOn")).toString() == today)
+        return;
+    QStringList lines;
+    for (const QVariant &v : serviceItems()) {
+        const QVariantMap m = v.toMap();
+        if (m.value(QStringLiteral("state")).toString() == QLatin1String("due"))
+            lines << QStringLiteral("%1: %2").arg(m.value(QStringLiteral("name")).toString(), m.value(QStringLiteral("next")).toString());
+    }
+    if (lines.isEmpty())
+        return;
+    settings.setValue(QStringLiteral("service/notifiedOn"), today);
+    deliver({alerts::Alert{QStringLiteral("service"), tr("Service due"), lines.join(QLatin1Char('\n'))}});
 }

@@ -109,6 +109,12 @@ car through an ELM327 OBD-II adapter and draws it as scrolling charts.
   instead pick the car's own Bluetooth (the stereo): when it connects, a
   notification "Car connected – tap to start reading" opens the app.
 - **English or Georgian** (Settings → Language; the phone's language by default).
+- **Service reminders.** Oil and filter, air filter, spark plugs, brake
+  fluid and coolant (all editable, more can be added), each due after so
+  many km or months since it was last done. The distance comes from the
+  car's odometer when it reports one, else from a reading you type plus
+  what the app measured since. Items due or nearly due show on the start
+  page, and connecting raises an alert once a day when one is due.
 - **Demo car**, a built-in simulated ELM327, for trying the app without a car.
 - Shows the VIN, the protocol and the battery voltage, and keeps a log of the
   conversation with the adapter (⋮ → Log).

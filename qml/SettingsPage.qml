@@ -13,6 +13,7 @@ Page {
 
     signal backRequested()
     signal customSensorsRequested()
+    signal serviceRequested()
 
     header: ToolBar {
         RowLayout {
@@ -200,6 +201,25 @@ Page {
                             value: ObdSession.alertRpm
                             onValueModified: ObdSession.alertRpm = value
                         }
+                    }
+                }
+            }
+
+            // Service reminders -----------------------------------------------
+            Section {
+                ColumnLayout {
+                    anchors.fill: parent
+                    spacing: 6
+
+                    Title {
+                        text: qsTr("Service reminders")
+                    }
+                    Hint {
+                        text: qsTr("Oil, filters, spark plugs, brake fluid and coolant, by distance or months. %n due or due soon.", "", ObdSession.serviceAttention.length)
+                    }
+                    Button {
+                        text: qsTr("Service reminders…")
+                        onClicked: page.serviceRequested()
                     }
                 }
             }

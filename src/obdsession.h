@@ -4,6 +4,7 @@
 #include "alerts.h"
 #include "battery.h"
 #include "dtchistory.h"
+#include "service.h"
 #include "customsensors.h"
 #include "elm327.h"
 #include "fuelmeter.h"
@@ -71,6 +72,10 @@ class ObdSession : public QObject
     Q_PROPERTY(QVariantList batteryHistory READ batteryHistory NOTIFY batteryHistoryChanged)
     Q_PROPERTY(QVariantList dtcHistory READ dtcHistory NOTIFY dtcHistoryChanged)
     Q_PROPERTY(bool reportBusy READ reportBusy NOTIFY reportChanged)
+    Q_PROPERTY(QVariantList serviceItems READ serviceItems NOTIFY serviceChanged)
+    Q_PROPERTY(QVariantList serviceAttention READ serviceAttention NOTIFY serviceChanged)
+    Q_PROPERTY(double odometer READ odometer NOTIFY serviceChanged)
+    Q_PROPERTY(QString odometerSource READ odometerSource NOTIFY serviceChanged)
     Q_PROPERTY(QString reportStatus READ reportStatus NOTIFY reportChanged)
     Q_PROPERTY(QVariantList customSensors READ customSensors NOTIFY customSensorsChanged)
     Q_PROPERTY(QVariantList focusPids READ focusPids WRITE setFocusPids NOTIFY focusPidsChanged)
@@ -272,6 +277,22 @@ public:
     // The report from what is known now, without reading anything.
     Q_INVOKABLE QString reportText();
     bool reportBusy() const { return m_reportPending; }
+
+    // Service reminders (`service/items`, src/service.*): [{name, everyKm,
+    // everyMonths, lastDate (ISO), lastDateText, lastKm, state ("due",
+    // "soon", "ok", "unknown"), next}]; serviceAttention the due and soon
+    // ones. The odometer is the car's (PID A6) or the one typed in
+    // setOdometer plus the app's distance since; -1 when not known, its
+    // source "car", "typed" or "".
+    QVariantList serviceItems() const;
+    QVariantList serviceAttention() const;
+    double odometer() const;
+    QString odometerSource() const;
+    Q_INVOKABLE void setOdometer(double km);
+    Q_INVOKABLE void serviceDone(int index);
+    // index -1 adds; returns an error text, or empty when saved.
+    Q_INVOKABLE QString saveServiceItem(int index, const QVariantMap &item);
+    Q_INVOKABLE void removeServiceItem(int index);
     QString reportStatus() const { return m_reportStatus; }
 
     // Custom sensors (setting `custom/sensors`): [{name, unit, header,
@@ -336,6 +357,7 @@ signals:
     void batteryHistoryChanged();
     void dtcHistoryChanged();
     void reportChanged();
+    void serviceChanged();
     void customSensorsChanged();
     void focusPidsChanged();
     void accelChanged();
@@ -403,6 +425,9 @@ private:
     void saveDtcHistory();
     void checkReport();
     void finishReport();
+    void saveService();
+    void notifyServiceDue();
+    QString serviceNext(const service::Due &due) const;
     void updateBatteryTest(double t, const QString &message = QString());
     void updateScreenOn();
     void startRecording();
@@ -452,6 +477,8 @@ private:
     bool m_reportPending = false;     // gathering data for the report
     QString m_reportStatus;
     QTimer m_reportTimer;             // gives up waiting and reports what is there
+    QList<service::Item> m_service;
+    bool m_carOdometerSeen = false;   // PID A6 read this connection
     bool m_batteryVoltsNext = true;
     double m_batteryVolts = -1;
     QVariantMap m_batteryResult;

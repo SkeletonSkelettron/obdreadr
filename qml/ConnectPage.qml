@@ -12,6 +12,7 @@ Page {
     signal recordingsRequested()
     signal fuelRequested()
     signal settingsRequested()
+    signal serviceRequested()
 
     // Connect to the last adapter by itself, once per app start.
     // (Later, so that the stack can open the dashboard when it connects.)
@@ -240,6 +241,41 @@ Page {
                     Button {
                         text: qsTr("Fuel…")
                         onClicked: page.fuelRequested()
+                    }
+                }
+            }
+
+            // Service due ----------------------------------------------------
+            Card {
+                Layout.fillWidth: true
+                visible: ObdSession.serviceAttention.length > 0
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    spacing: 6
+
+                    Label {
+                        text: qsTr("Service")
+                        font.pixelSize: 16
+                        font.weight: Font.Medium
+                    }
+                    Repeater {
+                        model: ObdSession.serviceAttention
+
+                        delegate: Label {
+                            id: due
+
+                            required property var modelData
+
+                            Layout.fillWidth: true
+                            wrapMode: Text.Wrap
+                            color: due.modelData.state === "due" ? "#EF9A9A" : "#FFE082"
+                            text: due.modelData.name + ": " + due.modelData.next
+                        }
+                    }
+                    Button {
+                        text: qsTr("Service reminders…")
+                        onClicked: page.serviceRequested()
                     }
                 }
             }

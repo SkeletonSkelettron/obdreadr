@@ -33,6 +33,14 @@ ApplicationWindow {
             onSettingsRequested: stack.push(settingsPage)
             onRecordingsRequested: stack.push(recordingsPage)
             onFuelRequested: stack.push(fuelPage)
+            onServiceRequested: stack.push(servicePage)
+        }
+    }
+
+    Component {
+        id: servicePage
+        ServicePage {
+            onBackRequested: stack.pop()
         }
     }
 
@@ -97,6 +105,7 @@ ApplicationWindow {
         SettingsPage {
             onBackRequested: stack.pop()
             onCustomSensorsRequested: stack.push(customSensorsPage)
+            onServiceRequested: stack.push(servicePage)
         }
     }
 

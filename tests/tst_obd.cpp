@@ -3,6 +3,7 @@
 #include "battery.h"
 #include "dtchistory.h"
 #include "report.h"
+#include "service.h"
 #include "customsensors.h"
 #include "obd/batching.h"
 #include "obd/dtc.h"
@@ -1367,6 +1368,52 @@ private slots:
         const QString empty = report::build(report::Data{});
         QVERIFY(empty.count(QLatin1String("Not read.")) >= 4);
         QVERIFY(empty.contains(QLatin1String("No test yet.")));
+    }
+
+    void remindsOfService()
+    {
+        using service::State;
+        const QDate today(2026, 12, 3);
+        service::Item oil;
+        oil.name = QStringLiteral("Oil");
+        oil.everyKm = 10000;
+        oil.everyMonths = 12;
+        QCOMPARE(service::due(oil, 50000, today).state, State::Unknown); // never done
+        oil.lastKm = 45000;
+        oil.lastDate = QDate(2026, 6, 3);
+        service::Due d = service::due(oil, 50000, today);
+        QCOMPARE(d.state, State::Ok);
+        QCOMPARE(d.kmLeft, 5000.0);
+        QCOMPARE(d.daysLeft, int(today.daysTo(QDate(2027, 6, 3))));
+        QCOMPARE(service::due(oil, 54200, today).state, State::Soon);    // 92 % of the km
+        QCOMPARE(service::due(oil, 55000, today).state, State::Due);     // by km
+        QCOMPARE(service::due(oil, 46000, QDate(2027, 5, 10)).state, State::Soon); // 93 % of the time
+        QCOMPARE(service::due(oil, 46000, QDate(2027, 6, 3)).state, State::Due);   // by months, first
+        QCOMPARE(service::due(oil, -1, QDate(2027, 7, 1)).state, State::Due);      // odometer unknown
+
+        service::Item fluid;                                             // time only
+        fluid.everyMonths = 24;
+        fluid.lastDate = QDate(2025, 6, 1);
+        QCOMPARE(service::due(fluid, 1, today).state, State::Ok);
+        QVERIFY(!service::due(fluid, 1, today).hasKm);
+
+        // The odometer: the car's, else typed plus the app's distance since.
+        QCOMPARE(service::odometer(81234, 80000, 10, 20), 81234.0);
+        QCOMPARE(service::odometer(-1, 80000, 100, 350), 80250.0);
+        QCOMPARE(service::odometer(-1, 80000, 100, 40), 80040.0);        // the app total was reset
+        QCOMPARE(service::odometer(-1, -1, 0, 0), -1.0);
+
+        // JSON keeps edits; broken text gives the defaults.
+        QList<service::Item> items = service::defaults();
+        QCOMPARE(items.size(), 5);
+        items[0].lastKm = 45000;
+        items[0].lastDate = QDate(2026, 6, 3);
+        const QList<service::Item> back = service::fromJson(service::toJson(items));
+        QCOMPARE(back.size(), 5);
+        QCOMPARE(back[0].lastKm, 45000.0);
+        QCOMPARE(back[0].lastDate, QDate(2026, 6, 3));
+        QCOMPARE(back[3].everyKm, 0);
+        QCOMPARE(service::fromJson(QStringLiteral("{")).size(), 5);
     }
 
     void alertsOnCharging()

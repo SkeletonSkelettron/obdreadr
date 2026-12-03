@@ -92,7 +92,7 @@ One button that makes a text a mechanic can read, shared from the phone.
 - Buttons on the Codes tab and in the dashboard menu ("Report…").
 - Tests: the report from fixed data contains each section.
 
-## 4. Service reminders
+## 4. Service reminders — done
 
 - Pure `src/service.*`. Items {name, everyKm, everyMonths, lastDate,
   lastKm}. Defaults: oil and filter (10,000 km / 12 months), air filter,

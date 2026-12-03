@@ -39,6 +39,7 @@ qt_add_executable(obdreadr
     src/battery.h src/battery.cpp
     src/dtchistory.h src/dtchistory.cpp
     src/report.h src/report.cpp
+    src/service.h src/service.cpp
     src/recording.h src/recording.cpp
     src/customsensors.h src/customsensors.cpp
     src/accel.h src/accel.cpp
@@ -79,6 +80,7 @@ qt_add_qml_module(obdreadr
         qml/RecordingsPage.qml
         qml/RecordingViewPage.qml
         qml/CustomSensorsPage.qml
+        qml/ServicePage.qml
         qml/SettingsPage.qml
         qml/ConfirmButtons.qml
         qml/AccelPage.qml
@@ -158,6 +160,7 @@ if(NOT ANDROID)
             src/battery.cpp
             src/dtchistory.cpp
             src/report.cpp
+            src/service.cpp
             src/recording.cpp
             src/customsensors.cpp
             src/accel.cpp
