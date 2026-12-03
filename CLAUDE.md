@@ -25,8 +25,10 @@ reminder, Settings page, Georgian), v0.5.1 (smart charging in the
 charging check and alert), v0.5.2 (shorter combined requests, response
 counts), v0.5.3 (Faster requests setting that turns itself off, unplug
 hint for a silent adapter), v0.5.4 (combined requests settle on as
-many PIDs as the adapter answers) and v0.5.5 (low fuel alert by a
-minute's average). Every push to
+many PIDs as the adapter answers), v0.5.5 (low fuel alert by a
+minute's average) and v0.6.0 (graphite restyle, fault code lookup by
+make with a web search, Car tab with VIN decoding and mode 09). Every
+push to
 `master` also refreshes the rolling "continuous" pre-release, which the owner
 installs on the phone from
 `https://github.com/SkeletonSkelettron/obdreadr/releases/download/continuous/obdreadr-arm64-v8a.apk`.
