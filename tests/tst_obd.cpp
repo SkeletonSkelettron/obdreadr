@@ -1,6 +1,7 @@
 #include "accel.h"
 #include "alerts.h"
 #include "battery.h"
+#include "dtchistory.h"
 #include "customsensors.h"
 #include "obd/batching.h"
 #include "obd/dtc.h"
@@ -1254,6 +1255,77 @@ private slots:
         QVERIFY(rpm(14) > 600);
         QCOMPARE(volts(14), 14.3);
         QCOMPARE(*obd::decode(0x0D, *elm::mode01Payload(ask(ecu, QStringLiteral("010D"), 14), 0x0D)), 0.0); // idling first
+    }
+
+    void keepsFaultCodeHistory()
+    {
+        using namespace dtchistory;
+        const QDateTime day(QDate(2026, 12, 1), QTime(20, 0));
+        const auto at = [](double km, double sinceClear = -1) {
+            Distance d;
+            d.odometer = km;
+            d.appDistance = true;
+            d.sinceClear = sinceClear;
+            return d;
+        };
+        QList<Entry> list;
+        QList<Code> fresh = addRead(list, {{"P0300", "pending", "Misfire"}}, day, at(100));
+        QCOMPARE(fresh.size(), 1);
+        fresh = addRead(list, {{"P0300", "pending", "Misfire"}}, day.addSecs(600), at(110));
+        QVERIFY(fresh.isEmpty());                                   // the same episode
+        fresh = addRead(list, {{"P0300", "stored", "Misfire"}, {"P0171", "stored", "Lean"}}, day.addSecs(900), at(115));
+        QCOMPARE(fresh.size(), 1);                                  // pending -> stored is no news
+        QCOMPARE(fresh[0].code, QStringLiteral("P0171"));
+        QCOMPARE(list.size(), 3);
+        QCOMPARE(list[0].times, 2);
+
+        addClear(list, day.addDays(1), at(150));
+        fresh = addRead(list, {{"P0300", "stored", "Misfire"}}, day.addDays(3), at(230, 78));
+        QCOMPARE(fresh.size(), 1);                                  // back after the clear
+
+        const QList<Summary> summary = summarize(list);
+        QCOMPARE(summary.size(), 2);
+        QCOMPARE(summary[0].code, QStringLiteral("P0300"));         // newest first
+        QCOMPARE(summary[0].times, 4);
+        QCOMPARE(summary[0].kinds, (QStringList{"pending", "stored"}));
+        QCOMPARE(summary[0].first, day);
+        QCOMPARE(summary[0].cleared.size(), 1);
+        QCOMPARE(summary[0].cameBackKm, QList<double>{78});         // PID 31 after the clear
+        QCOMPARE(summary[1].code, QStringLiteral("P0171"));
+        QCOMPARE(summary[1].cleared.size(), 1);
+        QVERIFY(summary[1].cameBackKm.isEmpty());
+
+        // A permanent code outlives a clear: the same episode, no return.
+        QList<Entry> perm;
+        addRead(perm, {{"P0420", "permanent", ""}}, day, at(10));
+        addClear(perm, day.addDays(1), at(20));
+        QVERIFY(addRead(perm, {{"P0420", "permanent", ""}}, day.addDays(2), at(30)).isEmpty());
+        QCOMPARE(perm.size(), 2);
+        QVERIFY(summarize(perm)[0].cameBackKm.isEmpty());
+        QVERIFY(summarize(perm)[0].cleared.isEmpty());
+
+        // Without PID 31 the odometer difference.
+        QList<Entry> other;
+        addRead(other, {{"P0420", "stored", ""}}, day, at(1000));
+        addClear(other, day.addDays(1), at(1010));
+        addRead(other, {{"P0420", "stored", ""}}, day.addDays(9), at(1310));
+        QCOMPARE(summarize(other)[0].cameBackKm, QList<double>{300});
+
+        // One list per car; the cap; JSON.
+        QHash<QString, QList<Entry>> cars{{carKey(QStringLiteral(" 1hgcm82633a004352 ")), list}, {carKey(QString()), other}};
+        QVERIFY(cars.contains(QStringLiteral("1HGCM82633A004352")));
+        QVERIFY(cars.contains(QStringLiteral("unknown")));
+        const QHash<QString, QList<Entry>> back = fromJson(toJson(cars));
+        QCOMPARE(back.size(), 2);
+        QCOMPARE(back.value(QStringLiteral("unknown")).size(), 3);
+        const QList<Summary> again = summarize(back.value(QStringLiteral("1HGCM82633A004352")));
+        QCOMPARE(again[0].times, 4);
+        QCOMPARE(again[0].cameBackKm, QList<double>{78});
+        QList<Entry> many;
+        for (int i = 0; i < kMaxEntries + 20; ++i)
+            addClear(many, day.addSecs(i), at(i));
+        QCOMPARE(many.size(), kMaxEntries);
+        QCOMPARE(many.first().first, day.addSecs(20));              // the oldest went
     }
 
     void alertsOnCharging()

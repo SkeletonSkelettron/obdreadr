@@ -98,6 +98,7 @@ ObdSession::ObdSession(QObject *parent)
     m_keepScreenOn = settings.value(QStringLiteral("view/keepScreenOn"), true).toBool();
     m_alertsEnabled = settings.value(QStringLiteral("alerts/enabled"), true).toBool();
     m_batteryHistory = battery::historyFromJson(settings.value(QStringLiteral("battery/history")).toString());
+    m_dtcHistory = dtchistory::fromJson(settings.value(QStringLiteral("dtc/history")).toString());
     m_alertRpm = settings.value(QStringLiteral("alerts/rpm"), 0).toInt();
     m_alerts.setRpmLimit(m_alertRpm);
     m_carMake = settings.value(QStringLiteral("car/make")).toString();
@@ -942,7 +943,8 @@ void ObdSession::updateBatteryTest(double t, const QString &message)
 
 void ObdSession::pollCheckEngine()
 {
-    if (m_state != Running || !m_alertsEnabled)
+    // Also with alerts off: the code history needs to see new codes.
+    if (m_state != Running)
         return;
     const quint64 generation = m_generation;
     m_elm.send(QStringLiteral("0101"), [this, generation](const Elm327::Reply &reply) {
@@ -952,7 +954,18 @@ void ObdSession::pollCheckEngine()
         if (!payload || payload->isEmpty())
             return;
         const auto a = quint8(payload->at(0));
-        deliver(m_alerts.setCheckEngine(m_clock.elapsed() / 1000.0, a & 0x80, a & 0x7F));
+        const bool baseline = !m_milBaselineDone;
+        m_milBaselineDone = true;
+        const QList<alerts::Alert> raised = m_alerts.setCheckEngine(m_clock.elapsed() / 1000.0, a & 0x80, a & 0x7F);
+        // Read the codes in the background, so the alert can name them and
+        // the history gets them without the Codes tab being opened.
+        if (!raised.isEmpty()) {
+            if (m_alertsEnabled)
+                m_milAlerts << raised;
+            readCodes();
+        } else if (baseline && (a & 0x7F) > 0) {
+            readCodes();
+        }
     }, 3000);
 }
 
@@ -1081,6 +1094,8 @@ void ObdSession::teardown()
         emit batteryTestChanged();
     }
     m_batteryAutoHeld = false;
+    m_milBaselineDone = false;
+    m_milAlerts.clear();
     if (m_testsBusy) {
         m_testsBusy = false;
         emit testsChanged();
@@ -2063,6 +2078,19 @@ void ObdSession::readCodes()
                                                : codes.join(QStringLiteral(", "))));
             if (last) {
                 finishCodes(std::exchange(m_dtcNote, QString()));
+                const QList<dtchistory::Code> fresh = recordCodes();
+                if (!m_milAlerts.isEmpty()) {
+                    QList<alerts::Alert> raised = std::exchange(m_milAlerts, {});
+                    QStringList named;
+                    for (const dtchistory::Code &c : fresh.isEmpty() ? QList<dtchistory::Code>() : fresh)
+                        named << QStringLiteral("%1: %2").arg(c.code, c.description);
+                    if (!named.isEmpty()) {
+                        raised.first().text = named.mid(0, 3).join(QLatin1Char('\n'))
+                                              + QLatin1Char('\n') + tr("Open Diagnostics for the freeze frame and history.");
+                        raised = {raised.first()};
+                    }
+                    deliver(raised);
+                }
                 const bool stored = std::any_of(m_dtcCodes.begin(), m_dtcCodes.end(), [](const QVariant &code) {
                     return code.toMap().value(QStringLiteral("kind")).toString() == QLatin1String("stored");
                 });
@@ -2110,6 +2138,8 @@ void ObdSession::clearCodes()
         m_dtcBusy = false;
         if (cleared) {
             appendLog(tr("Fault codes cleared"));
+            dtchistory::addClear(m_dtcHistory[dtchistory::carKey(lastVin())], QDateTime::currentDateTime(), currentDistance());
+            saveDtcHistory();
             m_dtcNote = tr("Codes cleared");
             m_freezeFrame.clear();
             readCodes();
@@ -2425,4 +2455,73 @@ void ObdSession::clearBatteryHistory()
     m_batteryHistory.clear();
     QSettings().remove(QStringLiteral("battery/history"));
     emit batteryHistoryChanged();
+}
+
+// --- Fault code history ------------------------------------------------------------
+
+dtchistory::Distance ObdSession::currentDistance() const
+{
+    dtchistory::Distance d;
+    d.odometer = latestValue(0xA6, -1);
+    if (d.odometer < 0) {
+        // The app's own distance, counted only while connected.
+        d.odometer = m_fuel->totalTotals().km;
+        d.appDistance = true;
+    }
+    d.sinceClear = latestValue(0x31, -1);
+    d.withLight = latestValue(0x21, -1);
+    return d;
+}
+
+QList<dtchistory::Code> ObdSession::recordCodes()
+{
+    QList<dtchistory::Code> codes;
+    for (const QVariant &v : std::as_const(m_dtcCodes)) {
+        const QVariantMap m = v.toMap();
+        codes << dtchistory::Code{m.value(QStringLiteral("code")).toString(), m.value(QStringLiteral("kind")).toString(),
+                                  m.value(QStringLiteral("description")).toString()};
+    }
+    if (codes.isEmpty())
+        return {};
+    const QList<dtchistory::Code> fresh = dtchistory::addRead(m_dtcHistory[dtchistory::carKey(lastVin())], codes,
+                                                              QDateTime::currentDateTime(), currentDistance());
+    saveDtcHistory();
+    return fresh;
+}
+
+void ObdSession::saveDtcHistory()
+{
+    QSettings().setValue(QStringLiteral("dtc/history"), dtchistory::toJson(m_dtcHistory));
+    emit dtcHistoryChanged();
+}
+
+QVariantList ObdSession::dtcHistory() const
+{
+    const QLocale locale;
+    QVariantList list;
+    for (const dtchistory::Summary &s : dtchistory::summarize(m_dtcHistory.value(dtchistory::carKey(lastVin())))) {
+        QStringList cleared;
+        for (const QDateTime &t : s.cleared)
+            cleared << locale.toString(t, QLocale::ShortFormat);
+        QStringList cameBack;
+        for (double km : s.cameBackKm)
+            cameBack << (km < 0 ? QString() : tr("%1 km").arg(QLocale::c().toString(km, 'f', 0)));
+        list << QVariantMap{
+            {QStringLiteral("code"), s.code},
+            {QStringLiteral("description"), s.description},
+            {QStringLiteral("kinds"), s.kinds},
+            {QStringLiteral("first"), locale.toString(s.first, QLocale::ShortFormat)},
+            {QStringLiteral("last"), locale.toString(s.last, QLocale::ShortFormat)},
+            {QStringLiteral("times"), s.times},
+            {QStringLiteral("cleared"), cleared},
+            {QStringLiteral("cameBack"), cameBack},
+        };
+    }
+    return list;
+}
+
+void ObdSession::clearDtcHistory()
+{
+    m_dtcHistory.remove(dtchistory::carKey(lastVin()));
+    saveDtcHistory();
 }

@@ -222,6 +222,16 @@ Things worth knowing before changing them:
   `readFreezeFrame`: the mask (`020000`, `022000`, ...), the code (`020200`)
   and then each supported PID of the table, parsed by `elm::mode02Payload`
   into `freezeFrame` {code, values}; CodesView shows it under that code.
+- **Code history.** Every finished `readCodes` merges the codes into
+  `dtc/history` (`src/dtchistory.*`: one list per car keyed by VIN or
+  "unknown", episodes of a code and clear events, 200 entries per car;
+  `recordCodes`), and a successful clear adds a clear event. Distances:
+  PID A6, else the app's total (`appDistance`), plus PIDs 31 and 21; "came
+  back after N km" uses PID 31 when there, else the odometer difference.
+  Permanent codes are not closed by a clear. `pollCheckEngine` runs also
+  with alerts off; the first poll of a connection reads the codes when the
+  count is above 0, and a light coming on or a higher count reads them and
+  holds the alert (`m_milAlerts`) until it can name the new codes.
 - **Car Bluetooth reminder.** `CarBluetoothReceiver` (manifest receiver for
   `ACL_CONNECTED`) compares the device with the address in the app's
   SharedPreferences (`ObdBackground.setReminderDevice`, mirrored from
@@ -302,7 +312,7 @@ Things worth knowing before changing them:
   `view/keepScreenOn`, `record/all`, `background/enabled`, `fuel/type`,
   `fuel/engineLiters`, `fuel/correction`, `fuel/price`, `fuel/total/*`,
   `fuel/trip/*`, `fuel/history`, `fuel/drive/*`, `fuel/drives`,
-  `battery/history`.
+  `battery/history`, `dtc/history`.
 
 ## Build and test
 

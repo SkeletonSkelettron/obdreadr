@@ -99,6 +99,12 @@ Item {
                                 enabled: page.running && !ObdSession.dtcBusy && ObdSession.dtcRead
                                 onClicked: confirm.open()
                             }
+                            Button {
+                                flat: true
+                                text: qsTr("History…")
+                                enabled: ObdSession.dtcHistory.length > 0
+                                onClicked: historyDialog.open()
+                            }
                         }
                     }
                 }
@@ -297,5 +303,116 @@ Item {
         }
 
         onAccepted: ObdSession.clearCodes()
+    }
+
+    Dialog {
+        id: historyDialog
+        Material.background: Theme.card
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 24, 520) // the overlay
+        height: Math.min(parent.height - 48, 720)
+        modal: true
+        title: qsTr("Fault code history")
+        footer: ConfirmButtons {
+            acceptText: qsTr("Clear history")
+            rejectText: qsTr("Close")
+            onAccepted: clearHistoryDialog.open()
+        }
+
+        contentItem: ListView {
+            id: historyList
+            clip: true
+            spacing: 14
+            model: ObdSession.dtcHistory
+            ScrollIndicator.vertical: ScrollIndicator {}
+
+            header: Label {
+                width: historyList.width
+                bottomPadding: 10
+                wrapMode: Text.Wrap
+                font.pixelSize: 12
+                color: Theme.muted
+                text: qsTr("Every read of this car's codes, also those the app made by itself when the check engine light came on. Distances come from the car's own counter since the codes were cleared when it has one, else from what the app measured while connected.")
+            }
+
+            delegate: ColumnLayout {
+                id: past
+
+                required property var modelData
+
+                width: historyList.width
+                spacing: 2
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label {
+                        font.pixelSize: 16
+                        font.weight: Font.Medium
+                        text: past.modelData.code
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                        font.pixelSize: 12
+                        color: Theme.muted
+                        text: past.modelData.kinds.map(kind => kind === "stored" ? qsTr("stored")
+                                                             : kind === "pending" ? qsTr("pending")
+                                                             : kind === "permanent" ? qsTr("permanent") : kind).join(", ")
+                    }
+                }
+                Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    text: past.modelData.description
+                }
+                Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    font.pixelSize: 12
+                    color: Theme.muted
+                    text: qsTr("First seen %1, last %2, seen %n time(s)", "", past.modelData.times)
+                              .arg(past.modelData.first).arg(past.modelData.last)
+                }
+                Repeater {
+                    model: past.modelData.cleared
+
+                    delegate: Label {
+                        id: clearRow
+
+                        required property string modelData
+                        required property int index
+
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        font.pixelSize: 12
+                        readonly property string back: clearRow.index < past.modelData.cameBack.length
+                                                       ? past.modelData.cameBack[clearRow.index] : "-"
+                        color: clearRow.back !== "-" ? "#FFE082" : Theme.muted
+                        text: clearRow.back === "-" ? qsTr("Cleared %1").arg(clearRow.modelData)
+                              : clearRow.back === "" ? qsTr("Cleared %1, came back").arg(clearRow.modelData)
+                              : qsTr("Cleared %1, came back after %2").arg(clearRow.modelData).arg(clearRow.back)
+                    }
+                }
+            }
+        }
+    }
+
+    Dialog {
+        id: clearHistoryDialog
+        Material.background: Theme.card
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 32, 420) // the overlay
+        modal: true
+        title: qsTr("Clear the code history?")
+        footer: ConfirmButtons {}
+
+        contentItem: Label {
+            wrapMode: Text.Wrap
+            text: qsTr("This car's code history is deleted. The codes in the car stay.")
+        }
+
+        onAccepted: ObdSession.clearDtcHistory()
     }
 }

@@ -3,6 +3,7 @@
 #include "accel.h"
 #include "alerts.h"
 #include "battery.h"
+#include "dtchistory.h"
 #include "customsensors.h"
 #include "elm327.h"
 #include "fuelmeter.h"
@@ -68,6 +69,7 @@ class ObdSession : public QObject
     Q_PROPERTY(QVariantMap freezeFrame READ freezeFrame NOTIFY dtcChanged)
     Q_PROPERTY(QVariantMap batteryTest READ batteryTest NOTIFY batteryTestChanged)
     Q_PROPERTY(QVariantList batteryHistory READ batteryHistory NOTIFY batteryHistoryChanged)
+    Q_PROPERTY(QVariantList dtcHistory READ dtcHistory NOTIFY dtcHistoryChanged)
     Q_PROPERTY(QVariantList customSensors READ customSensors NOTIFY customSensorsChanged)
     Q_PROPERTY(QVariantList focusPids READ focusPids WRITE setFocusPids NOTIFY focusPidsChanged)
     Q_PROPERTY(bool accelActive READ accelActive WRITE setAccelActive NOTIFY accelChanged)
@@ -255,6 +257,12 @@ public:
     QVariantList batteryHistory() const;
     Q_INVOKABLE void clearBatteryHistory();
 
+    // Fault code history of this car (`dtc/history`, by VIN): every code
+    // read and clear merged by dtchistory. [{code, description, kinds,
+    // first, last, times, cleared: [date], cameBack: ["N km" or ""]}].
+    QVariantList dtcHistory() const;
+    Q_INVOKABLE void clearDtcHistory();
+
     // Custom sensors (setting `custom/sensors`): [{name, unit, header,
     // command, formula, min, max}]. Changes apply on the next connection.
     QVariantList customSensors() const;
@@ -315,6 +323,7 @@ signals:
     void dtcChanged();
     void batteryTestChanged();
     void batteryHistoryChanged();
+    void dtcHistoryChanged();
     void customSensorsChanged();
     void focusPidsChanged();
     void accelChanged();
@@ -376,6 +385,10 @@ private:
     // The sensor's latest value, or `fallback` when it has none.
     double latestValue(int pid, double fallback) const;
     void saveBatteryRecord(const battery::Test &test, bool automatic);
+    dtchistory::Distance currentDistance() const;
+    // Merges the codes just read into the history; returns the new ones.
+    QList<dtchistory::Code> recordCodes();
+    void saveDtcHistory();
     void updateBatteryTest(double t, const QString &message = QString());
     void updateScreenOn();
     void startRecording();
@@ -419,6 +432,9 @@ private:
     double m_batteryCoolant = battery::Record::kUnknownCoolant;
     double m_batteryStartedAt = 0;    // session time the test began
     QList<battery::Record> m_batteryHistory;
+    QHash<QString, QList<dtchistory::Entry>> m_dtcHistory;
+    QList<alerts::Alert> m_milAlerts; // waiting for the codes, to name them
+    bool m_milBaselineDone = false;   // the first check engine poll of a connection
     bool m_batteryVoltsNext = true;
     double m_batteryVolts = -1;
     QVariantMap m_batteryResult;

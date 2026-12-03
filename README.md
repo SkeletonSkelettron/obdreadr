@@ -40,7 +40,11 @@ car through an ELM327 OBD-II adapter and draws it as scrolling charts.
     hand, and each has a button that searches the web for it with the car's
     make, model and year. About 16,000 definitions are built in: the
     generic ones, and for the makers' own codes (P1xxx, B1, C1, U1 ...)
-    those of 33 makes, looked up for the car's make.
+    those of 33 makes, looked up for the car's make. A history per car
+    (History…) shows when each code was first and last seen, how often,
+    when it was cleared and whether it came back, and after how many km.
+    When the check engine light comes on, the app reads the codes by itself
+    and names them in the alert.
   - **Car**: the make, model and year (for the codes and searches; left
     empty, the make and year come from the VIN), what the VIN tells (make,
     country, model year), and what the car reports over OBD: the standard

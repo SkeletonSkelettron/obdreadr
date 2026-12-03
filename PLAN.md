@@ -52,7 +52,7 @@ history, so a weakening battery shows before it fails.
   session-level check; keep the verdict logic tested with synthetic samples
   as now.
 
-## 2. Fault code history
+## 2. Fault code history — done
 
 Which codes came, when, and whether they came back after clearing.
 
