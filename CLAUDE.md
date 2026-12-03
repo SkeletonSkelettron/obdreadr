@@ -30,7 +30,8 @@ minute's average) and v1.0.0 (3 Dec 2026: the graphite restyle, fault
 code lookup by make, the Car tab, then PLAN.md's batch: battery check at
 every start, fault code history, report for a mechanic, service
 reminders, driving style, fuel cut-off in the fuel estimate; 0.6.0 was
-never tagged). Every push to
+never tagged) and v1.0.1 (tabs in two rows, `RowTabs`, so the Georgian
+names show in full). Every push to
 `master` also refreshes the rolling "continuous" pre-release, which the owner
 installs on the phone from
 `https://github.com/SkeletonSkelettron/obdreadr/releases/download/continuous/obdreadr-arm64-v8a.apk`.
