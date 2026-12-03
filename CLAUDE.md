@@ -13,8 +13,10 @@ English with a Georgian translation (see Translation below).
 ## Status
 
 **Work in progress: [PLAN.md](PLAN.md)** lists the next batch of features the
-owner asked for, in order, with the design worked out. Read it first and tick
-items off there as they land.
+owner asked for (3 Dec 2026: battery check at every start, fault code
+history, report for a mechanic, service reminders, driving style, fuel
+cut-off, mode 22 presets), in order, with the design worked out. Read it
+first and tick items off there as they land.
 
 Released: v0.2.0 (colors, four views, fault codes, CSV recording/export),
 v0.3.0 (Diagnostics: health checks, readiness, mode 06), v0.4.0 (Fuel
@@ -26,9 +28,10 @@ charging check and alert), v0.5.2 (shorter combined requests, response
 counts), v0.5.3 (Faster requests setting that turns itself off, unplug
 hint for a silent adapter), v0.5.4 (combined requests settle on as
 many PIDs as the adapter answers), v0.5.5 (low fuel alert by a
-minute's average) and v0.6.0 (graphite restyle, fault code lookup by
-make with a web search, Car tab with VIN decoding and mode 09). Every
-push to
+minute's average). Master is at 0.6.0 (graphite restyle, fault code
+lookup by make with a web search, Car tab with VIN decoding and mode 09):
+the "Release 0.6.0" commit is pushed and CI is green, but it is not
+tagged, since the owner said not to release it yet. Every push to
 `master` also refreshes the rolling "continuous" pre-release, which the owner
 installs on the phone from
 `https://github.com/SkeletonSkelettron/obdreadr/releases/download/continuous/obdreadr-arm64-v8a.apk`.
@@ -386,12 +389,8 @@ error annotation. Unauthenticated API calls are limited to 60 an hour.
 
 ## Ideas not done yet
 
-- Keep the screen on while connected (Android window flag via JNI).
 - An app icon (`QT_ANDROID_PACKAGE_SOURCE_DIR` with res/ drawables).
-- Freeze frame data (mode 02) next to each stored code.
-- Manufacturer-specific data (mode 22) for a given make; writing settings
-  (coding) was deliberately left out because it is maker-specific and risky.
-- Detecting deceleration fuel cut-off (fuel system status, PID 03) to
-  improve the MAF and speed-density estimates.
+- Writing settings (coding) was deliberately left out because it is
+  maker-specific and risky; reading mode 22 data is in PLAN.md (item 7).
 - Starting by itself when the adapter appears (a boot or Bluetooth receiver
   and a Qt service process); today the app must be opened to connect.
