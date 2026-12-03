@@ -316,7 +316,11 @@ desktop build, the tests and the QML lint run there; no Android toolchain.
 
 QML conventions: `pragma ComponentBehavior: Bound`, delegates with `required`
 properties, ids qualified — that keeps `all_qmllint` clean. Dialogs use
-`ConfirmButtons` (qsTr texts), not `standardButtons`.
+`ConfirmButtons` (qsTr texts), not `standardButtons`. The look ("graphite")
+lives in the `Theme` singleton (`qml/Theme.qml`: page, card, border, text,
+muted, accent, danger colours and the corner radius); grouped content sits
+in a `Card` (`qml/Card.qml`, bordered, no shadow), not an elevated `Pane`;
+dialogs, menus and popups set `Material.background: Theme.card`.
 
 ### Translation
 
