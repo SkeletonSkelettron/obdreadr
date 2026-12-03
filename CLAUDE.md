@@ -232,6 +232,13 @@ Things worth knowing before changing them:
   with alerts off; the first poll of a connection reads the codes when the
   count is above 0, and a light coming on or a higher count reads them and
   holds the alert (`m_milAlerts`) until it can name the new codes.
+- **Report.** `makeReport()` reads what this connection lacks (codes,
+  `readCarInfo`, `readTests`), waits for them through `checkReport` (on
+  dtcChanged, carInfoChanged, testsChanged; 45 s at most), then
+  `reportText()` fills a `report::Data` and `report::build`
+  (`src/report.*`, context "Report") writes the text, shared through
+  `background::shareText` (`ObdBackground.shareText`, ACTION_SEND) on
+  Android or put on the clipboard elsewhere.
 - **Car Bluetooth reminder.** `CarBluetoothReceiver` (manifest receiver for
   `ACL_CONNECTED`) compares the device with the address in the app's
   SharedPreferences (`ObdBackground.setReminderDevice`, mirrored from

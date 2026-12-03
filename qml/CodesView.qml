@@ -106,6 +106,23 @@ Item {
                                 onClicked: historyDialog.open()
                             }
                         }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Button {
+                                flat: true
+                                text: qsTr("Report for a mechanic…")
+                                enabled: !ObdSession.reportBusy
+                                onClicked: ObdSession.makeReport()
+                            }
+                            Label {
+                                Layout.fillWidth: true
+                                visible: text !== ""
+                                wrapMode: Text.Wrap
+                                font.pixelSize: 12
+                                color: Theme.muted
+                                text: ObdSession.reportStatus
+                            }
+                        }
                     }
                 }
 

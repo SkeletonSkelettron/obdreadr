@@ -58,6 +58,11 @@ void alert(const QString &title, const QString &text)
     notify("alert", title, text);
 }
 
+void shareText(const QString &subject, const QString &text)
+{
+    notify("shareText", subject, text);
+}
+
 void setReminderDevice(const QString &address)
 {
     const QJniObject ctx = context();
@@ -120,6 +125,7 @@ void start(const QString &, const QString &) {}
 void update(const QString &, const QString &) {}
 void stop() {}
 void alert(const QString &, const QString &) {}
+void shareText(const QString &, const QString &) {}
 void setReminderDevice(const QString &) {}
 QString pairedDevicesJson() { return QStringLiteral("[]"); }
 void setBrightness(double) {}

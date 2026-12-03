@@ -27,6 +27,9 @@ void setBrightness(double level);
 void setReminderDevice(const QString &address);
 QString pairedDevicesJson();
 
+// Android's share sheet with a text (subject for e-mail apps).
+void shareText(const QString &subject, const QString &text);
+
 // Keeps the phone's screen from turning off (the activity window's
 // FLAG_KEEP_SCREEN_ON) while `on`.
 void keepScreenOn(bool on);

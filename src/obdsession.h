@@ -70,6 +70,8 @@ class ObdSession : public QObject
     Q_PROPERTY(QVariantMap batteryTest READ batteryTest NOTIFY batteryTestChanged)
     Q_PROPERTY(QVariantList batteryHistory READ batteryHistory NOTIFY batteryHistoryChanged)
     Q_PROPERTY(QVariantList dtcHistory READ dtcHistory NOTIFY dtcHistoryChanged)
+    Q_PROPERTY(bool reportBusy READ reportBusy NOTIFY reportChanged)
+    Q_PROPERTY(QString reportStatus READ reportStatus NOTIFY reportChanged)
     Q_PROPERTY(QVariantList customSensors READ customSensors NOTIFY customSensorsChanged)
     Q_PROPERTY(QVariantList focusPids READ focusPids WRITE setFocusPids NOTIFY focusPidsChanged)
     Q_PROPERTY(bool accelActive READ accelActive WRITE setAccelActive NOTIFY accelChanged)
@@ -263,6 +265,15 @@ public:
     QVariantList dtcHistory() const;
     Q_INVOKABLE void clearDtcHistory();
 
+    // A plain text report for a mechanic (src/report.*). When connected it
+    // first reads what is missing (codes, the car's units, mode 06), then
+    // opens Android's share sheet, or copies it to the clipboard elsewhere.
+    Q_INVOKABLE void makeReport();
+    // The report from what is known now, without reading anything.
+    Q_INVOKABLE QString reportText();
+    bool reportBusy() const { return m_reportPending; }
+    QString reportStatus() const { return m_reportStatus; }
+
     // Custom sensors (setting `custom/sensors`): [{name, unit, header,
     // command, formula, min, max}]. Changes apply on the next connection.
     QVariantList customSensors() const;
@@ -324,6 +335,7 @@ signals:
     void batteryTestChanged();
     void batteryHistoryChanged();
     void dtcHistoryChanged();
+    void reportChanged();
     void customSensorsChanged();
     void focusPidsChanged();
     void accelChanged();
@@ -389,6 +401,8 @@ private:
     // Merges the codes just read into the history; returns the new ones.
     QList<dtchistory::Code> recordCodes();
     void saveDtcHistory();
+    void checkReport();
+    void finishReport();
     void updateBatteryTest(double t, const QString &message = QString());
     void updateScreenOn();
     void startRecording();
@@ -435,6 +449,9 @@ private:
     QHash<QString, QList<dtchistory::Entry>> m_dtcHistory;
     QList<alerts::Alert> m_milAlerts; // waiting for the codes, to name them
     bool m_milBaselineDone = false;   // the first check engine poll of a connection
+    bool m_reportPending = false;     // gathering data for the report
+    QString m_reportStatus;
+    QTimer m_reportTimer;             // gives up waiting and reports what is there
     bool m_batteryVoltsNext = true;
     double m_batteryVolts = -1;
     QVariantMap m_batteryResult;

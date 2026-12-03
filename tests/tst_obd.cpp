@@ -2,6 +2,7 @@
 #include "alerts.h"
 #include "battery.h"
 #include "dtchistory.h"
+#include "report.h"
 #include "customsensors.h"
 #include "obd/batching.h"
 #include "obd/dtc.h"
@@ -1326,6 +1327,46 @@ private slots:
             addClear(many, day.addSecs(i), at(i));
         QCOMPARE(many.size(), kMaxEntries);
         QCOMPARE(many.first().first, day.addSecs(20));              // the oldest went
+    }
+
+    void writesMechanicReport()
+    {
+        report::Data d;
+        d.time = QDateTime(QDate(2026, 12, 3), QTime(19, 40));
+        d.make = QStringLiteral("Hyundai");
+        d.model = QStringLiteral("Elantra");
+        d.year = 2017;
+        d.vin = QStringLiteral("KMHD841CAHU000001");
+        d.distances = {{QStringLiteral("Distance since codes cleared"), QStringLiteral("37288 km")}};
+        d.codesRead = true;
+        d.checkEngine = 1;
+        d.codes = {{QStringLiteral("P0300"), QStringLiteral("stored"), QStringLiteral("Random misfire")},
+                   {QStringLiteral("P0171"), QStringLiteral("pending"), QStringLiteral("System too lean")}};
+        d.freezeCode = QStringLiteral("P0300");
+        d.freezeFrame = {{QStringLiteral("Engine speed"), QStringLiteral("2240 rpm")}};
+        d.history = {QStringLiteral("P0300: first seen 1 Dec")};
+        d.readiness = {{QStringLiteral("Catalyst"), QStringLiteral("complete")}};
+        d.health = {{QStringLiteral("Fuel trim, bank 1"), QStringLiteral("bad"), QStringLiteral("+18 %"), QStringLiteral("Running lean")},
+                    {QStringLiteral("Idle"), QStringLiteral("ok"), QStringLiteral("650 rpm"), QStringLiteral("Steady")}};
+        d.battery = QStringLiteral("3 Dec: at rest 12.10 V");
+        d.testsRead = true;
+        d.testsCount = 12;
+        d.testsOutside = {{QStringLiteral("Catalyst, bank 1"), QStringLiteral("Efficiency"), QStringLiteral("0.42"), QStringLiteral("limits 0 … 0.30")}};
+        d.ecus = {QStringLiteral("ECM-EngineControl")};
+        d.calibrations = {QStringLiteral("CAL123")};
+        const QString text = report::build(d);
+        for (const char *part : {"Hyundai Elantra 2017", "KMHD841CAHU000001", "37288 km", "Check engine light: ON",
+                                 "Stored:", "P0300  Random misfire", "Pending:", "P0171", "Freeze frame (P0300)",
+                                 "2240 rpm", "History:", "Catalyst: complete", "[Problem] Fuel trim, bank 1: +18 %",
+                                 "Running lean", "[OK] Idle: 650 rpm", "at rest 12.10 V", "Efficiency: 0.42",
+                                 "ECM-EngineControl", "CAL123"})
+            QVERIFY2(text.contains(QLatin1String(part)), part);
+        QVERIFY(!text.contains(QLatin1String("Steady"))); // details only for problems
+
+        // Nothing read yet says so instead of staying silent.
+        const QString empty = report::build(report::Data{});
+        QVERIFY(empty.count(QLatin1String("Not read.")) >= 4);
+        QVERIFY(empty.contains(QLatin1String("No test yet.")));
     }
 
     void alertsOnCharging()

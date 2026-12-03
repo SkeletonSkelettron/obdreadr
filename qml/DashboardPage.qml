@@ -102,6 +102,12 @@ Page {
                             onTriggered: page.recordingsRequested()
                         }
                         MenuItem {
+                            // Shared from the phone, or copied on a computer.
+                            text: qsTr("Report…")
+                            enabled: !ObdSession.reportBusy
+                            onTriggered: ObdSession.makeReport()
+                        }
+                        MenuItem {
                             text: qsTr("0–100 km/h timer…")
                             onTriggered: page.accelRequested()
                         }

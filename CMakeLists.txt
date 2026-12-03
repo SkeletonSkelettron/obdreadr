@@ -38,6 +38,7 @@ qt_add_executable(obdreadr
     src/alerts.h src/alerts.cpp
     src/battery.h src/battery.cpp
     src/dtchistory.h src/dtchistory.cpp
+    src/report.h src/report.cpp
     src/recording.h src/recording.cpp
     src/customsensors.h src/customsensors.cpp
     src/accel.h src/accel.cpp
@@ -156,6 +157,7 @@ if(NOT ANDROID)
             src/alerts.cpp
             src/battery.cpp
             src/dtchistory.cpp
+            src/report.cpp
             src/recording.cpp
             src/customsensors.cpp
             src/accel.cpp

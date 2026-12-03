@@ -95,6 +95,22 @@ public final class ObdBackground {
         manager.notify(id, builder.build());
     }
 
+    // The share sheet with a plain text, e.g. the report for a mechanic.
+    public static void shareText(Context context, String subject, String text) {
+        Intent send = new Intent(Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_SUBJECT, subject)
+                .putExtra(Intent.EXTRA_TEXT, text);
+        Intent chooser = Intent.createChooser(send, subject);
+        if (!(context instanceof Activity))
+            chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            context.startActivity(chooser);
+        } catch (ActivityNotFoundException e) {
+            Log.w(ObdService.TAG, "Nothing to share the text with", e);
+        }
+    }
+
     // The window's brightness, 0..1, or -1 (BRIGHTNESS_OVERRIDE_NONE) for
     // the user's setting.
     public static void setBrightness(Context context, final float level) {

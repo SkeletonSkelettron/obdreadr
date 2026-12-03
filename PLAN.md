@@ -71,7 +71,7 @@ Which codes came, when, and whether they came back after clearing.
   seen, how many times, cleared on, "came back after N km".
 - Tests: merging, clear events, the VIN key, the cap.
 
-## 3. Report for a mechanic
+## 3. Report for a mechanic — done
 
 One button that makes a text a mechanic can read, shared from the phone.
 

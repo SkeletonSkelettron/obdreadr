@@ -44,7 +44,11 @@ car through an ELM327 OBD-II adapter and draws it as scrolling charts.
     (History…) shows when each code was first and last seen, how often,
     when it was cleared and whether it came back, and after how many km.
     When the check engine light comes on, the app reads the codes by itself
-    and names them in the alert.
+    and names them in the alert. **Report for a mechanic…** (also in the
+    dashboard menu) gathers the codes with the freeze frame and history,
+    distances, readiness, health checks, the last battery test, the mode 06
+    results outside their limits and the control units' names and software
+    versions into one text, shared from the phone (copied on a computer).
   - **Car**: the make, model and year (for the codes and searches; left
     empty, the make and year come from the VIN), what the VIN tells (make,
     country, model year), and what the car reports over OBD: the standard

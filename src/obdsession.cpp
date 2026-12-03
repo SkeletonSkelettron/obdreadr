@@ -1,6 +1,7 @@
 #include "obdsession.h"
 
 #include "background.h"
+#include "report.h"
 #include "obd/elmparser.h"
 #include "health.h"
 #include "language.h"
@@ -12,6 +13,7 @@
 #include "transport/simtransport.h"
 #include "transport/tcptransport.h"
 
+#include <QClipboard>
 #include <QCoreApplication>
 #include <QDate>
 #include <QDir>
@@ -99,6 +101,12 @@ ObdSession::ObdSession(QObject *parent)
     m_alertsEnabled = settings.value(QStringLiteral("alerts/enabled"), true).toBool();
     m_batteryHistory = battery::historyFromJson(settings.value(QStringLiteral("battery/history")).toString());
     m_dtcHistory = dtchistory::fromJson(settings.value(QStringLiteral("dtc/history")).toString());
+    m_reportTimer.setSingleShot(true);
+    m_reportTimer.setInterval(45000);
+    connect(&m_reportTimer, &QTimer::timeout, this, &ObdSession::finishReport);
+    connect(this, &ObdSession::dtcChanged, this, &ObdSession::checkReport);
+    connect(this, &ObdSession::carInfoChanged, this, &ObdSession::checkReport);
+    connect(this, &ObdSession::testsChanged, this, &ObdSession::checkReport);
     m_alertRpm = settings.value(QStringLiteral("alerts/rpm"), 0).toInt();
     m_alerts.setRpmLimit(m_alertRpm);
     m_carMake = settings.value(QStringLiteral("car/make")).toString();
@@ -2524,4 +2532,131 @@ void ObdSession::clearDtcHistory()
 {
     m_dtcHistory.remove(dtchistory::carKey(lastVin()));
     saveDtcHistory();
+}
+
+// --- Report for a mechanic ---------------------------------------------------------
+
+void ObdSession::makeReport()
+{
+    if (m_reportPending)
+        return;
+    m_reportPending = true;
+    m_reportStatus = tr("Preparing the report…");
+    emit reportChanged();
+    if (m_state == Running) {
+        // Fresh data for what has not been read this connection.
+        if (!m_dtcRead && !m_dtcBusy)
+            readCodes();
+        if (!m_carInfo.value(QStringLiteral("read")).toBool())
+            readCarInfo();
+        if (!m_testsRead && !m_testsBusy)
+            readTests();
+        m_reportTimer.start();
+    }
+    checkReport();
+}
+
+void ObdSession::checkReport()
+{
+    if (!m_reportPending)
+        return;
+    const bool done = m_state != Running
+                      || (m_dtcRead && !m_dtcBusy && m_carInfo.value(QStringLiteral("read")).toBool()
+                          && !m_carInfo.value(QStringLiteral("busy")).toBool() && m_testsRead && !m_testsBusy);
+    if (done)
+        QMetaObject::invokeMethod(this, &ObdSession::finishReport, Qt::QueuedConnection);
+}
+
+void ObdSession::finishReport()
+{
+    if (!m_reportPending)
+        return;
+    m_reportPending = false;
+    m_reportTimer.stop();
+    const QString text = reportText();
+    const QString subject = tr("Car report %1").arg(QLocale().toString(QDate::currentDate(), QLocale::ShortFormat));
+    if (background::supported()) {
+        background::shareText(subject, text);
+        m_reportStatus = tr("Choose where to send the report.");
+    } else {
+        QGuiApplication::clipboard()->setText(text);
+        m_reportStatus = tr("The report is copied to the clipboard.");
+    }
+    appendLog(tr("Report made (%n line(s))", nullptr, int(text.count(QLatin1Char('\n')))));
+    emit reportChanged();
+}
+
+QString ObdSession::reportText()
+{
+    evaluateHealth();
+    report::Data d;
+    d.time = QDateTime::currentDateTime();
+    const QVariantMap vin = vinInfo();
+    d.make = codeMake();
+    d.model = m_carModel;
+    d.year = m_carYear > 0 ? m_carYear : vin.value(QStringLiteral("year")).toInt();
+    d.vin = lastVin();
+    for (const QVariant &v : m_carInfo.value(QStringLiteral("values")).toList()) {
+        const QVariantMap m = v.toMap();
+        d.distances << report::Item{m.value(QStringLiteral("name")).toString(), m.value(QStringLiteral("value")).toString()};
+    }
+
+    d.codesRead = m_dtcRead;
+    d.checkEngine = m_milCount >= 0 ? (m_milOn ? 1 : 0) : -1;
+    for (const QVariant &v : std::as_const(m_dtcCodes)) {
+        const QVariantMap m = v.toMap();
+        d.codes << report::Code{m.value(QStringLiteral("code")).toString(), m.value(QStringLiteral("kind")).toString(),
+                                m.value(QStringLiteral("description")).toString()};
+    }
+    d.freezeCode = m_freezeFrame.value(QStringLiteral("code")).toString();
+    for (const QVariant &v : m_freezeFrame.value(QStringLiteral("values")).toList()) {
+        const QVariantMap m = v.toMap();
+        d.freezeFrame << report::Item{m.value(QStringLiteral("name")).toString(), m.value(QStringLiteral("value")).toString()};
+    }
+    for (const QVariant &v : dtcHistory()) {
+        const QVariantMap m = v.toMap();
+        QString line = tr("%1: first seen %2, last %3, seen %n time(s)", nullptr, m.value(QStringLiteral("times")).toInt())
+                           .arg(m.value(QStringLiteral("code")).toString(), m.value(QStringLiteral("first")).toString(),
+                                m.value(QStringLiteral("last")).toString());
+        const QStringList cleared = m.value(QStringLiteral("cleared")).toStringList();
+        const QStringList back = m.value(QStringLiteral("cameBack")).toStringList();
+        for (int i = 0; i < cleared.size(); ++i) {
+            line += QStringLiteral("; ") + (i >= back.size() ? tr("cleared %1").arg(cleared[i])
+                                            : back[i].isEmpty() ? tr("cleared %1, came back").arg(cleared[i])
+                                                                : tr("cleared %1, came back after %2").arg(cleared[i], back[i]));
+        }
+        d.history << line;
+    }
+
+    for (const QVariant &v : std::as_const(m_readiness)) {
+        const QVariantMap m = v.toMap();
+        if (m.value(QStringLiteral("supported")).toBool())
+            d.readiness << report::Item{m.value(QStringLiteral("name")).toString(),
+                                        m.value(QStringLiteral("complete")).toBool() ? tr("complete") : tr("not complete")};
+    }
+    for (const QVariant &v : std::as_const(m_healthChecks)) {
+        const QVariantMap m = v.toMap();
+        d.health << report::Check{m.value(QStringLiteral("title")).toString(), m.value(QStringLiteral("status")).toString(),
+                                  m.value(QStringLiteral("value")).toString(), m.value(QStringLiteral("detail")).toString()};
+    }
+    if (!m_batteryHistory.isEmpty()) {
+        const battery::Record &r = m_batteryHistory.first();
+        const auto volts = [](double v) { return v < 0 ? QStringLiteral("–") : QLocale::c().toString(v, 'f', 2) + QStringLiteral(" V"); };
+        d.battery = tr("%1: at rest %2, cranking %3, charging %4%5")
+                        .arg(QLocale().toString(r.time, QLocale::ShortFormat), volts(r.rest), volts(r.crank), volts(r.charge),
+                             !r.coldKnown() ? QString() : r.cold() ? tr(" (cold engine)") : tr(" (warm engine)"));
+    }
+
+    d.testsRead = m_testsRead;
+    d.testsCount = int(m_testResults.size());
+    for (const QVariant &v : std::as_const(m_testResults)) {
+        const QVariantMap m = v.toMap();
+        if (m.value(QStringLiteral("status")).toString() == QLatin1String("fail"))
+            d.testsOutside << report::Test{m.value(QStringLiteral("monitor")).toString(), m.value(QStringLiteral("test")).toString(),
+                                           m.value(QStringLiteral("value")).toString(), m.value(QStringLiteral("limits")).toString()};
+    }
+    d.ecus = m_carInfo.value(QStringLiteral("ecus")).toStringList();
+    d.calibrations = m_carInfo.value(QStringLiteral("calibrations")).toStringList();
+    d.cvns = m_carInfo.value(QStringLiteral("cvns")).toStringList();
+    return report::build(d);
 }
