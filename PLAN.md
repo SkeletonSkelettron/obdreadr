@@ -123,7 +123,7 @@ One button that makes a text a mechanic can read, shared from the phone.
 - `recording::summarize` gets the same, so old CSVs show it too.
 - Tests with synthetic speed traces.
 
-## 6. Deceleration fuel cut-off in the fuel estimate
+## 6. Deceleration fuel cut-off in the fuel estimate — done
 
 The MAF and speed-density estimates count fuel while coasting in gear,
 when the engine computer cuts it, so they read a little high (CLAUDE.md,

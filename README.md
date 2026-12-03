@@ -26,7 +26,8 @@ car through an ELM327 OBD-II adapter and draws it as scrolling charts.
     measurements. It uses the engine's fuel rate (PID 5E) when the car reports
     it, else estimates it from the air flow sensor (MAF) or, without one, from
     intake pressure, engine speed and the engine size you enter (petrol and
-    LPG; a diesel needs the fuel rate PID). A correction in percent, found by
+    LPG; a diesel needs the fuel rate PID), counting no fuel while coasting
+    with the fuel cut off. A correction in percent, found by
     comparing with a fill-up, scales every figure. Every drive is kept in a
     list, and with a fuel price set every figure also shows what it cost (₾).
     Each drive also shows its driving style: time and fuel spent idling,

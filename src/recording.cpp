@@ -192,6 +192,14 @@ QList<QPair<QString, QString>> summarize(const Data &data, const FuelSettings &s
             pids.insert(c.pid);
     }
     const fuel::Method method = fuel::chooseMethod(pids, settings.kind);
+    // Coasting with the fuel cut off counts nothing, as in the Fuel tab.
+    const fuel::CutOff cutOff = fuel::cutOff(pids);
+    const Column *cutColumn = column(data, cutOff.pid);
+    const Column *load = column(data, 0x04);
+    const auto cut = [&](double t) {
+        const auto sensor = at(cutColumn, t, 3);
+        return sensor && fuel::fuelCut(cutOff.signal, *sensor, at(rpm, t, 3).value_or(-1), at(load, t, 3).value_or(-1));
+    };
     fuel::Integrator rate;
     double liters = 0;
     std::vector<Point> rates; // L/h, for the driving style
@@ -207,7 +215,7 @@ QList<QPair<QString, QString>> summarize(const Data &data, const FuelSettings &s
     case fuel::Method::Maf: {
         const Column *lambda = column(data, 0x44);
         for (const Point &p : column(data, 0x10)->points)
-            addRate(p.t, fuel::litersPerHour(p.v, settings.kind, at(lambda, p.t, 3).value_or(1.0)));
+            addRate(p.t, cut(p.t) ? 0 : fuel::litersPerHour(p.v, settings.kind, at(lambda, p.t, 3).value_or(1.0)));
         break;
     }
     case fuel::Method::SpeedDensity: {
@@ -217,7 +225,7 @@ QList<QPair<QString, QString>> summarize(const Data &data, const FuelSettings &s
             if (!r)
                 continue;
             const double air = fuel::speedDensityAir(p.v, *r, at(intake, p.t, 60).value_or(25.0), settings.engineLiters);
-            addRate(p.t, fuel::litersPerHour(air, settings.kind));
+            addRate(p.t, cut(p.t) ? 0 : fuel::litersPerHour(air, settings.kind));
         }
         break;
     }

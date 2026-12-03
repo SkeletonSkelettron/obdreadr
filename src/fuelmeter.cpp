@@ -180,7 +180,7 @@ void FuelMeter::startSession(const QSet<int> &pids, bool newDrive)
     m_pids = pids;
     m_speedIntegrator.reset();
     m_rateIntegrator.reset();
-    m_speed = m_rate = m_map = m_rpm = m_intakeTemp = m_lambda = Reading{};
+    m_speed = m_rate = m_map = m_rpm = m_intakeTemp = m_lambda = m_load = m_cutSensor = Reading{};
     m_window.clear();
     m_style.resetTime();
     if (newDrive) {
@@ -214,6 +214,7 @@ void FuelMeter::endSession()
 void FuelMeter::chooseMethod()
 {
     const fuel::Method method = m_connected ? fuel::chooseMethod(m_pids, m_kind) : fuel::Method::None;
+    m_cut = m_connected ? fuel::cutOff(m_pids) : fuel::CutOff{};
     const QList<int> inputs = m_connected ? fuel::inputs(method, m_pids) : QList<int>();
     if (method != m_method) {
         m_method = method;
@@ -246,7 +247,7 @@ void FuelMeter::addSample(int pid, double t, double value)
         break;
     case kMaf:
         if (m_method == fuel::Method::Maf)
-            addRate(t, fuel::litersPerHour(value, m_kind, m_lambda.fresh(t, kInputAge) ? m_lambda.v : 1.0));
+            addRate(t, fuelCutNow(t) ? 0 : fuel::litersPerHour(value, m_kind, m_lambda.fresh(t, kInputAge) ? m_lambda.v : 1.0));
         break;
     case kLambda:
         m_lambda = {t, value};
@@ -266,6 +267,18 @@ void FuelMeter::addSample(int pid, double t, double value)
     default:
         break;
     }
+    if (pid == 0x04)
+        m_load = {t, value};
+    if (pid == m_cut.pid)
+        m_cutSensor = {t, value};
+}
+
+bool FuelMeter::fuelCutNow(double t) const
+{
+    if (m_cut.signal == fuel::CutSignal::None || !m_cutSensor.fresh(t, kInputAge))
+        return false;
+    return fuel::fuelCut(m_cut.signal, m_cutSensor.v, m_rpm.fresh(t, kInputAge) ? m_rpm.v : -1,
+                         m_load.fresh(t, kInputAge) ? m_load.v : -1);
 }
 
 void FuelMeter::addSpeedDensity(double t)
@@ -274,7 +287,7 @@ void FuelMeter::addSpeedDensity(double t)
         return;
     const double intake = m_intakeTemp.fresh(t, kIntakeTempAge) ? m_intakeTemp.v : 25.0;
     const double air = fuel::speedDensityAir(m_map.v, m_rpm.v, intake, m_engineLiters);
-    addRate(t, fuel::litersPerHour(air, m_kind));
+    addRate(t, fuelCutNow(t) ? 0 : fuel::litersPerHour(air, m_kind));
 }
 
 void FuelMeter::addRate(double t, double litersPerHour)
@@ -513,15 +526,20 @@ QString FuelMeter::methodText() const
 {
     if (!m_connected)
         return tr("Connect to the car to measure. The measurement and the total carry on from where they were.");
+    const QString cutOff = m_cut.signal == fuel::CutSignal::None
+                               ? QString()
+                               : QLatin1Char(' ') + tr("Coasting with the fuel cut off counts no fuel.");
     switch (m_method) {
     case fuel::Method::FuelRate:
         return tr("Fuel rate reported by the engine (PID 5E).");
     case fuel::Method::Maf:
-        return m_inputs.contains(kLambda)
-                   ? tr("Estimated from the air flow sensor (MAF) and the commanded air-fuel ratio. Compare with a fill-up and set the correction below.")
-                   : tr("Estimated from the air flow sensor (MAF). Compare with a fill-up and set the correction below.");
+        return (m_inputs.contains(kLambda)
+                    ? tr("Estimated from the air flow sensor (MAF) and the commanded air-fuel ratio. Compare with a fill-up and set the correction below.")
+                    : tr("Estimated from the air flow sensor (MAF). Compare with a fill-up and set the correction below."))
+               + cutOff;
     case fuel::Method::SpeedDensity:
-        return tr("Estimated from intake pressure, engine speed and the engine size below, as the car has no air flow sensor. Set the engine size, then compare with a fill-up and set the correction.");
+        return tr("Estimated from intake pressure, engine speed and the engine size below, as the car has no air flow sensor. Set the engine size, then compare with a fill-up and set the correction.")
+               + cutOff;
     case fuel::Method::None:
         break;
     }

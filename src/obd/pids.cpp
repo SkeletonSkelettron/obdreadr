@@ -23,6 +23,10 @@ double o2Current(const quint8 *d) { return cd(d) / 256.0 - 128.0; }
 double catalyst(const quint8 *d) { return ab(d) / 10.0 - 40.0; }
 
 const PidInfo kPids[] = {
+    // Byte A as a number: 1 open loop (cold), 2 closed loop, 4 open loop for
+    // full load or deceleration fuel cut-off, 8 open loop (fault), 16 closed
+    // loop with a fault. Read for the fuel estimate (fuel::cutOff).
+    {0x03, QT_TRANSLATE_NOOP("Pids", "Fuel system status"), "", 0, 16, 0, 1, false, a},
     {0x04, QT_TRANSLATE_NOOP("Pids", "Engine load"), "%", 0, 100, 1, 1, true, percent},
     {0x05, QT_TRANSLATE_NOOP("Pids", "Coolant temperature"), "°C", -40, 215, 0, 1, true, temperature},
     {0x06, QT_TRANSLATE_NOOP("Pids", "Short term fuel trim, bank 1"), "%", -100, 99.2, 1, 1, false, fuelTrim},
@@ -251,7 +255,7 @@ Pace pace(quint8 pid)
     switch (pid) {
     // Engine and driver: load, trims, pressures, speed, airflow, throttle,
     // oxygen sensors, pedal, fuel rate, torque.
-    case 0x04: case 0x06: case 0x08: case 0x0A: case 0x0B: case 0x0C: case 0x0D:
+    case 0x03: case 0x04: case 0x06: case 0x08: case 0x0A: case 0x0B: case 0x0C: case 0x0D:
     case 0x0E: case 0x10: case 0x11: case 0x22: case 0x23: case 0x43: case 0x44:
     case 0x45: case 0x47: case 0x48: case 0x49: case 0x4A: case 0x4B: case 0x4C:
     case 0x59: case 0x5A: case 0x5E: case 0x61: case 0x62:

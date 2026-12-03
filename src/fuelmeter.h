@@ -174,6 +174,11 @@ private:
     Reading m_rpm;
     Reading m_intakeTemp;
     Reading m_lambda;
+    Reading m_load;
+    Reading m_cutSensor;     // what shows the fuel cut-off (fuel::cutOff)
+    fuel::CutOff m_cut;
+    // Coasting with the fuel cut off: the air flow estimates count nothing.
+    bool fuelCutNow(double t) const;
     std::deque<Snapshot> m_window; // the last seconds of this drive, for "now"
 
     fuel::Totals m_drive;

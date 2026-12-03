@@ -11,6 +11,8 @@ constexpr int kIntakeTemp = 0x0F;
 constexpr int kMaf = 0x10;
 constexpr int kLambda = 0x44;
 constexpr int kFuelRate = 0x5E;
+constexpr int kFuelStatus = 0x03;
+constexpr int kLoad = 0x04;
 
 constexpr double kAirMolarMass = 28.97; // g/mol
 constexpr double kGasConstant = 8.314;  // J/(mol·K)
@@ -52,13 +54,54 @@ QList<int> inputs(Method method, const QSet<int> &pids)
     case Method::Maf: wanted = {kMaf, kLambda}; break;
     case Method::SpeedDensity: wanted = {kMap, kRpm, kIntakeTemp}; break;
     }
+    if (method == Method::Maf || method == Method::SpeedDensity) {
+        const CutOff cut = cutOff(pids);
+        if (cut.signal != CutSignal::None)
+            wanted << cut.pid << kRpm;
+        if (cut.signal == CutSignal::Status || cut.signal == CutSignal::Narrowband)
+            wanted << kLoad;
+    }
     wanted << kSpeed;
     QList<int> result;
     for (int pid : std::as_const(wanted)) {
-        if (pids.contains(pid))
+        if (pids.contains(pid) && !result.contains(pid))
             result << pid;
     }
     return result;
+}
+
+CutOff cutOff(const QSet<int> &pids)
+{
+    for (int pid = 0x24; pid <= 0x2B; ++pid) {
+        if (pids.contains(pid))
+            return {CutSignal::Wideband, pid};
+    }
+    if (pids.contains(kFuelStatus) && pids.contains(kLoad))
+        return {CutSignal::Status, kFuelStatus};
+    if (pids.contains(kLoad) && pids.contains(kRpm)) {
+        for (int pid = 0x14; pid <= 0x1B; ++pid) {
+            if (pids.contains(pid))
+                return {CutSignal::Narrowband, pid};
+        }
+    }
+    return {};
+}
+
+bool fuelCut(CutSignal signal, double sensor, double rpm, double load)
+{
+    if (sensor < 0)
+        return false;
+    switch (signal) {
+    case CutSignal::None:
+        return false;
+    case CutSignal::Wideband:
+        return sensor >= 1.3 && rpm > 900;
+    case CutSignal::Status:
+        return int(sensor) == 4 && load >= 0 && load < 20;
+    case CutSignal::Narrowband:
+        return sensor < 0.1 && rpm > 1200 && load >= 0 && load < 20;
+    }
+    return false;
 }
 
 double litersPerHour(double airGramsPerSecond, Kind kind, double lambda)

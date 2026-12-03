@@ -1475,6 +1475,45 @@ private slots:
         QCOMPARE(qRound(back.idleLiters * 1000), 30);
     }
 
+    void countsNoFuelInCutOff()
+    {
+        using fuel::CutSignal;
+        QCOMPARE(fuel::cutOff({0x24, 0x0C, 0x04, 0x03, 0x15}).signal, CutSignal::Wideband);
+        QCOMPARE(fuel::cutOff({0x24, 0x0C}).pid, 0x24);
+        QCOMPARE(fuel::cutOff({0x03, 0x04, 0x0C, 0x15}).signal, CutSignal::Status);
+        QCOMPARE(fuel::cutOff({0x04, 0x0C, 0x15}).pid, 0x15);
+        QCOMPARE(fuel::cutOff({0x15}).signal, CutSignal::None);       // needs load and rpm
+        QVERIFY(fuel::fuelCut(CutSignal::Wideband, 1.375, 1500, -1));  // the owner's car
+        QVERIFY(!fuel::fuelCut(CutSignal::Wideband, 1.375, 700, -1));  // idling lean is no cut
+        QVERIFY(!fuel::fuelCut(CutSignal::Wideband, 1.02, 1500, -1));
+        QVERIFY(fuel::fuelCut(CutSignal::Status, 4, 1500, 0));
+        QVERIFY(!fuel::fuelCut(CutSignal::Status, 4, 3000, 95));       // 4 at full load: enrichment
+        QVERIFY(!fuel::fuelCut(CutSignal::Status, 2, 1500, 0));
+        QVERIFY(fuel::fuelCut(CutSignal::Narrowband, 0.04, 1600, 3));
+        QVERIFY(!fuel::fuelCut(CutSignal::Narrowband, 0.04, 900, 3));
+        QVERIFY(!fuel::fuelCut(CutSignal::Narrowband, -1, 1600, 3));   // not read
+        const QList<int> in = fuel::inputs(fuel::Method::Maf, {0x0D, 0x10, 0x24, 0x0C});
+        QVERIFY(in.contains(0x24) && in.contains(0x0C) && in.count(0x0C) == 1);
+        QVERIFY(!fuel::inputs(fuel::Method::FuelRate, {0x0D, 0x5E, 0x24, 0x0C}).contains(0x24)); // 5E knows
+
+        // A minute at 10 g/s, coasting with the fuel cut off for its second half.
+        const auto liters = [](bool cutOff) {
+            FuelMeter meter(nullptr);
+            meter.startSession({0x0D, 0x10, 0x24, 0x0C}, true);
+            for (double t = 0; t <= 60; t += 0.5) {
+                meter.addSample(0x0D, t, 50);
+                meter.addSample(0x0C, t, 1500);
+                meter.addSample(0x24, t, cutOff && t >= 30 ? 1.375 : 1.0);
+                meter.addSample(0x10, t, 10);
+            }
+            return meter.driveTotals().liters;
+        };
+        const double all = liters(false);
+        const double cut = liters(true);
+        QCOMPARE(qRound(all * 1000), 55);                              // 3.31 L/h for a minute
+        QVERIFY2(std::abs(cut / all - 0.5) < 0.02, qPrintable(QString::number(cut / all)));
+    }
+
     void alertsOnCharging()
     {
         // Engine speed every 3 s, the voltage every 27 s, as on the owner's car.

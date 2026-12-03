@@ -88,9 +88,16 @@ from a real car yet. Things most likely to need a fix once tried:
   1 Dec (v0.5.4, 54 minutes) it got there after ~15 s of failed long and
   triple requests, then read pairs at ~40 ms each, 36 readings/s, with no
   pause over 1.5 s.
-- **Fuel estimates** (`src/fuel.cpp`): the MAF and speed-density ones ignore
-  deceleration fuel cut-off, so they read a little high; the correction
-  setting is there for that. Speed-density assumes 85 % volumetric efficiency.
+- **Fuel estimates** (`src/fuel.cpp`): the MAF and speed-density ones count
+  no fuel during deceleration fuel cut-off (`fuel::cutOff`, `fuelCut`): a
+  wideband O2 sensor (PIDs 24-2B) at λ ≥ 1.3 above 900 rpm, else the fuel
+  system status (PID 03, now in the table and recorded) at 4 with load
+  under 20 %, else a narrowband one (14-1B) under 0.1 V above 1200 rpm and
+  under 20 % load; those PIDs join the fuel meter's inputs. On the owner's
+  car the wideband sensor saturates at 1.375 while coasting (7.6 % of the
+  1 Dec drive), which took the drive from 13.4 to 12.8 L/100 km; a cold
+  engine did not cut off. The narrowband rear sensor agreed only ~89 %
+  and lags. Speed-density assumes 85 % volumetric efficiency.
 
 ## Layout and data flow
 
