@@ -34,15 +34,10 @@ Page {
             }
         }
 
-        TabBar {
+        RowTabs {
             id: tabs
             Layout.fillWidth: true
-            TabButton { text: qsTr("Codes") }
-            TabButton { text: qsTr("Car") }
-            TabButton { text: qsTr("Health") }
-            TabButton { text: qsTr("Readiness") }
-            TabButton { text: qsTr("Tests") }
-            TabButton { text: qsTr("Battery") }
+            labels: [qsTr("Codes"), qsTr("Car"), qsTr("Health"), qsTr("Readiness"), qsTr("Tests"), qsTr("Battery")]
         }
     }
 

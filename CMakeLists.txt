@@ -82,6 +82,7 @@ qt_add_qml_module(obdreadr
         qml/RecordingViewPage.qml
         qml/CustomSensorsPage.qml
         qml/ServicePage.qml
+        qml/RowTabs.qml
         qml/SettingsPage.qml
         qml/ConfirmButtons.qml
         qml/AccelPage.qml

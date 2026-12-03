@@ -138,23 +138,12 @@ Page {
             }
         }
 
-        TabBar {
+        RowTabs {
             id: viewTabs
             Layout.fillWidth: true
+            labels: [qsTr("Charts"), qsTr("Values"), qsTr("Overlay"), qsTr("Selected"), qsTr("Fuel")]
             currentIndex: ObdSession.viewTab
-
-            Repeater {
-                model: [qsTr("Charts"), qsTr("Values"), qsTr("Overlay"), qsTr("Selected"), qsTr("Fuel")]
-                TabButton {
-                    required property string modelData
-                    required property int index
-                    // Five tabs fit a narrow phone with less padding.
-                    leftPadding: 4
-                    rightPadding: 4
-                    text: modelData
-                    onClicked: ObdSession.viewTab = index
-                }
-            }
+            onActivated: (index) => ObdSession.viewTab = index
         }
     }
 

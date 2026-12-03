@@ -86,7 +86,10 @@ Item {
                                 visible: running
                             }
                         }
-                        RowLayout {
+                        // Wraps, so the longer Georgian names show in full.
+                        Flow {
+                            Layout.fillWidth: true
+                            spacing: 4
                             Button {
                                 highlighted: true
                                 text: qsTr("Read")
