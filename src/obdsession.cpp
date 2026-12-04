@@ -279,7 +279,8 @@ void ObdSession::setAllSensorsPinned(bool pinned)
 
 void ObdSession::connectDemo()
 {
-    rememberConnection(QStringLiteral("demo"));
+    // Not remembered: the demo car never starts by itself, and the next
+    // start still connects to the real adapter used before it.
     startTransport(tr("Demo car"), [this] { return new SimTransport(this); });
 }
 
@@ -343,18 +344,16 @@ void ObdSession::rememberConnection(const QString &kind)
 bool ObdSession::connectLast()
 {
     QString last = QSettings().value(QStringLiteral("connect/last")).toString();
-    if (last.isEmpty() && !lastBtAddress().isEmpty())
-        last = QStringLiteral("bt"); // set up before connect/last existed
+    // Empty when set up before connect/last existed; "demo" when an older
+    // version remembered the demo car, which never starts by itself now.
+    if (last != QLatin1String("wifi") && !lastBtAddress().isEmpty())
+        last = QStringLiteral("bt");
     if (last == QLatin1String("bt") && !lastBtAddress().isEmpty()) {
         connectBluetooth(lastBtAddress(), lastBtName(), lastBtBle());
         return true;
     }
     if (last == QLatin1String("wifi")) {
         connectWifi(lastHost(), lastPort());
-        return true;
-    }
-    if (last == QLatin1String("demo")) {
-        connectDemo();
         return true;
     }
     return false;

@@ -230,7 +230,11 @@ Things worth knowing before changing them:
   with the new `qtbase/src/android/templates/AndroidManifest.xml`.
 - **Starting by itself.** `ConnectPage` calls `connectOnStart()` once per app
   start; with `connect/auto` it runs `connectLast()`, which follows
-  `connect/last` (`bt`, `wifi` or `demo`, written by each `connect*`).
+  `connect/last` (`bt` or `wifi`, written by `connectBluetooth` and
+  `connectWifi`). The demo car is never remembered, so it never starts by
+  itself: on 4 Dec 2026 a try of the demo made the next start in the car
+  record it for 2.5 hours instead of the adapter. A `demo` left by an
+  older version falls back to the saved Bluetooth adapter.
   `updateScreenOn()` sets the window's keep-screen-on flag (through
   `ObdBackground.keepScreenOn`) while connected or reconnecting.
 - **Freeze frame.** When `readCodes` finds stored codes it calls

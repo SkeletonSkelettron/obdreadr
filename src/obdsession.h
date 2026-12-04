@@ -212,7 +212,8 @@ public:
     void setFastRequests(bool on);
     bool keepScreenOn() const { return m_keepScreenOn; }
     void setKeepScreenOn(bool on);
-    // Connects to the adapter used last (`connect/last`); false if there is none.
+    // Connects to the adapter used last (`connect/last`: Bluetooth or Wi-Fi,
+    // never the demo car); false if there is none.
     Q_INVOKABLE bool connectLast();
     // Called when the start page appears; connects once per app start.
     Q_INVOKABLE void connectOnStart();
