@@ -12,6 +12,10 @@
     <!-- %%INSERT_FEATURES -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <!-- The GPS in recordings: Qt Positioning adds ACCESS_FINE_LOCATION;
+         Android wants the coarse one with it, and the service type below. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <!-- One of the permissions Android 14 wants for a connected device service;
          Bluetooth adapters also have BLUETOOTH_CONNECT. -->
     <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
@@ -60,7 +64,7 @@
 
         <service
             android:name="io.github.skeletonskelettron.obdreadr.ObdService"
-            android:foregroundServiceType="connectedDevice"
+            android:foregroundServiceType="connectedDevice|location"
             android:stopWithTask="true"
             android:exported="false" />
 

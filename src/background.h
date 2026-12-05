@@ -9,8 +9,10 @@ namespace background {
 
 bool supported();
 
-// Starts the service, or updates its notification if it runs already.
-void start(const QString &title, const QString &text);
+// Starts the service, or updates its notification if it runs already;
+// with `location` it may also use the location (the GPS) in the background,
+// when the app has the location permission.
+void start(const QString &title, const QString &text, bool location = false);
 void update(const QString &title, const QString &text);
 void stop();
 

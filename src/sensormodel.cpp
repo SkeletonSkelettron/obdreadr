@@ -1,5 +1,6 @@
 #include "sensormodel.h"
 
+#include "gps.h"
 #include "sensorseries.h"
 
 int SensorModel::rowCount(const QModelIndex &parent) const
@@ -23,6 +24,8 @@ QVariant SensorModel::data(const QModelIndex &index, int role) const
     case PidTextRole:
         if (e.isCustom())
             return e.header.isEmpty() ? e.command : QStringLiteral("%1 · %2").arg(e.header, e.command);
+        if (e.pid == gps::kSpeedPid)
+            return QStringLiteral("GPS");
         return e.pid < 0 ? QStringLiteral("AT RV")
                          : QStringLiteral("01 %1").arg(e.pid, 2, 16, QLatin1Char('0')).toUpper();
     case ActiveRole:

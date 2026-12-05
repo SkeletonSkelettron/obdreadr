@@ -16,6 +16,7 @@
 #include "obd/monitors.h"
 #include "obd/simecu.h"
 #include "obd/vin.h"
+#include "gps.h"
 #include "recorder.h"
 #include "recording.h"
 #include "sensorseries.h"
@@ -398,6 +399,101 @@ private slots:
         QCOMPARE(lines[0], QByteArray("time_s,timestamp,\"Engine speed [rpm]\",\"Trim, bank \"\"1\"\" [%]\""));
         QCOMPARE(lines[1], QByteArray("1.500,2026-11-17 14:00:01.500,1726.25,"));
         QCOMPARE(lines[2], QByteArray("2.000,2026-11-17 14:00:02.000,,-3.125"));
+    }
+
+    void gpsDistanceAndSpeed()
+    {
+        // A degree of latitude is about 111.2 km; Tbilisi to Sagarejo is
+        // about 50 km as the crow flies.
+        QVERIFY(qAbs(gps::distanceMeters(41.0, 44.0, 42.0, 44.0) - 111195) < 50);
+        QVERIFY(qAbs(gps::distanceMeters(41.6938, 44.8015, 41.7340, 45.3300) / 1000 - 44.1) < 0.5);
+        QCOMPARE(gps::distanceMeters(41.7, 44.8, 41.7, 44.8), 0.0);
+
+        // 25 m in one second is 90 km/h.
+        const double metresPerDegree = gps::distanceMeters(41.0, 44.0, 42.0, 44.0);
+        gps::Fix a{10.0, 41.7, 44.8, 5};
+        gps::Fix b{11.0, 41.7 + 25 / metresPerDegree, 44.8, 5};
+        QVERIFY(qAbs(gps::speedKmh(a, b) - 90) < 0.1);
+        gps::Fix late = b;
+        late.t = 25; // over 10 s after the last fix
+        QCOMPARE(gps::speedKmh(a, late), -1.0);
+        gps::Fix rough = b;
+        rough.accuracy = 60;
+        QCOMPARE(gps::speedKmh(a, rough), -1.0);
+        QCOMPARE(gps::speedKmh(b, a), -1.0); // time going back
+
+        QCOMPARE(gps::pidByName(QStringLiteral("GPS speed")), gps::kSpeedPid);
+        QCOMPARE(gps::pidByName(QStringLiteral("Altitude")), gps::kAltitudePid);
+        QCOMPARE(gps::pidByName(QStringLiteral("Engine speed")), -2);
+        QVERIFY(gps::isPosition(gps::kLatitudePid));
+        QVERIFY(!gps::isPosition(gps::kSpeedPid));
+    }
+
+    void recordsGpsPosition()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        Recorder recorder;
+        recorder.setPositionColumns(true);
+        const QDateTime start(QDate(2026, 12, 5), QTime(10, 0, 0));
+        const QStringList columns = {QStringLiteral("Vehicle speed [km/h]"), QStringLiteral("GPS speed [km/h]")};
+        QVERIFY(recorder.start(dir.path(), QStringLiteral("OBDII"), columns, start));
+        recorder.record(0, 1.0, 50);                  // before any fix: no position
+        recorder.setPosition(41.7151377, 44.8270960, 512.4);
+        recorder.record(1, 2.0, 47.5);
+        recorder.record(0, 2.5, 51);                  // the same position on every row
+        recorder.setPosition(41.7152, 44.8272, qQNaN()); // a fix without altitude
+        recorder.record(0, 3.0, 52);
+        recorder.clearPosition();                     // the fix went stale
+        recorder.record(0, 20.0, 0);
+        recorder.stop();
+
+        QFile file(recorder.filePath());
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const QByteArray csv = file.readAll();
+        const QList<QByteArray> lines = csv.split('\n');
+        QCOMPARE(lines.size(), 7);
+        QCOMPARE(lines[0], QByteArray("time_s,timestamp,\"Vehicle speed [km/h]\",\"GPS speed [km/h]\","
+                                      "\"Latitude\",\"Longitude\",\"Altitude [m]\""));
+        QCOMPARE(lines[1], QByteArray("1.000,2026-12-05 10:00:01.000,50,,,,"));
+        QCOMPARE(lines[2], QByteArray("2.000,2026-12-05 10:00:02.000,,47.5,41.715138,44.827096,512"));
+        QCOMPARE(lines[3], QByteArray("2.500,2026-12-05 10:00:02.500,51,,41.715138,44.827096,512"));
+        QCOMPARE(lines[4], QByteArray("3.000,2026-12-05 10:00:03.000,52,,41.715200,44.827200,"));
+        QCOMPARE(lines[5], QByteArray("20.000,2026-12-05 10:00:20.000,0,,,,"));
+
+        // Read back: the GPS columns are known, the position keeps only its changes.
+        const auto data = recording::parse(csv);
+        QVERIFY(data);
+        QCOMPARE(data->columns.size(), 5);
+        QCOMPARE(data->columns[1].pid, gps::kSpeedPid);
+        QCOMPARE(data->columns[2].pid, gps::kLatitudePid);
+        QCOMPARE(data->columns[3].pid, gps::kLongitudePid);
+        QCOMPARE(data->columns[4].pid, gps::kAltitudePid);
+        QCOMPARE(data->columns[4].unit, QStringLiteral("m"));
+        QCOMPARE(int(data->columns[2].points.size()), 2); // two positions, three rows with one
+        QCOMPARE(int(data->columns[4].points.size()), 1);
+    }
+
+    void summarizesGpsDistance()
+    {
+        // Ten minutes at a steady 100 km/h by the GPS, the car showing 105.
+        QByteArray csv = "time_s,timestamp,\"Vehicle speed [km/h]\",\"GPS speed [km/h]\"\n";
+        for (int s = 0; s <= 600; ++s) {
+            csv += QByteArray::number(s) + ".000,2026-12-05 10:00:00.000,105,\n";
+            csv += QByteArray::number(s) + ".500,2026-12-05 10:00:00.500,,100\n";
+        }
+        const auto data = recording::parse(csv);
+        QVERIFY(data);
+        const auto summary = recording::summarize(*data, {});
+        const auto value = [&](const QString &label) {
+            for (const auto &pair : summary) {
+                if (pair.first == label)
+                    return pair.second;
+            }
+            return QString();
+        };
+        QCOMPARE(value(QStringLiteral("Distance by GPS")), QStringLiteral("16.7 km"));
+        QCOMPARE(value(QStringLiteral("Car's speed against GPS")), QStringLiteral("+5.0 %"));
     }
 
     void keepsNewestRecordings()

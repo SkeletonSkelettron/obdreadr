@@ -45,6 +45,12 @@
 #include <QPermissions>
 #endif
 
+#ifdef OBD_HAVE_POSITIONING
+#include <QGeoCoordinate>
+#include <QGeoPositionInfo>
+#include <QGeoPositionInfoSource>
+#endif
+
 namespace {
 
 constexpr int kConnectTimeoutMs = 20000;
@@ -94,6 +100,7 @@ ObdSession::ObdSession(QObject *parent)
     m_windowSeconds = settings.value(QStringLiteral("view/window"), 60).toInt();
     m_viewTab = settings.value(QStringLiteral("view/tab"), 0).toInt();
     m_recordAll = settings.value(QStringLiteral("record/all"), true).toBool();
+    m_gpsLogging = settings.value(QStringLiteral("record/gps"), true).toBool();
     m_background = settings.value(QStringLiteral("background/enabled"), true).toBool();
     m_autoConnect = settings.value(QStringLiteral("connect/auto"), true).toBool();
     m_fastRequests = settings.value(QStringLiteral("connect/fast"), true).toBool();
@@ -1085,6 +1092,7 @@ void ObdSession::teardown()
     m_rateTimer.stop();
     m_polling = false;
     m_elm.setTransport(nullptr);
+    stopGps();
     stopRecording();
     m_fuel->endSession();
     m_healthTimer.stop();
@@ -1347,6 +1355,19 @@ void ObdSession::finishDiscovery()
         entries.push_back(e);
     }
 
+#ifdef OBD_HAVE_POSITIONING
+    // The phone's GPS speed, read by startGps rather than polled.
+    if (m_gpsLogging) {
+        const obd::PidInfo *speed = obd::findPid(0x0D);
+        SensorModel::Entry e;
+        e.key = QStringLiteral("GPS");
+        e.pid = gps::kSpeedPid;
+        e.series = new SensorSeries(tr("GPS speed"), QStringLiteral("km/h"), 0, speed ? speed->min : 0,
+                                    speed ? speed->max : 200, nextColor(), &m_clock, this);
+        entries.push_back(e);
+    }
+#endif
+
     // Keep the user's previous choices if they fit this car, else the defaults.
     const auto restore = [&entries](const QString &settingsKey, const auto &byDefault) {
         const QStringList saved = QSettings().value(settingsKey).toStringList();
@@ -1373,6 +1394,7 @@ void ObdSession::finishDiscovery()
     m_seriesByPid.clear();
     for (int row = 0; row < m_sensors->size(); ++row)
         m_seriesByPid.insert(m_sensors->entry(row).pid, m_sensors->entry(row).series);
+    m_gpsRow = rowOfPid(gps::kSpeedPid);
     emit sensorCountChanged();
     m_fuel->startSession(availablePids(), std::exchange(m_newDrive, false));
     appendLog(tr("Sensors: %1").arg(charted.join(QLatin1Char(' '))));
@@ -1412,6 +1434,7 @@ void ObdSession::startPolling()
                              : tr("Polling started"));
     pollNext();
     pollCheckEngine(); // the baseline for check engine alerts
+    startGps();
 }
 
 int ObdSession::pollIntervalMs(const SensorModel::Entry &e) const
@@ -1462,6 +1485,8 @@ void ObdSession::pollNext()
         // keeps counting with the screen off or another tab open.
         if (!e.available || !(e.shown() || m_recordAll || m_fuelPids.contains(e.pid) || m_focusPids.contains(e.pid)))
             continue;
+        if (e.pid == gps::kSpeedPid)
+            continue; // read from the GPS, not the car
         const int interval = pollIntervalMs(e);
         const qint64 waited = nowMs - e.lastPollMs;
         const double ratio = double(waited) / interval;
@@ -1664,6 +1689,13 @@ void ObdSession::handlePollReply(int row, const Elm327::Reply &reply)
 
 void ObdSession::recordValue(int row, double t, double value)
 {
+    if (m_lastFix && t - m_lastFix->t > gps::kStaleSeconds) {
+        // No fix for a while (a tunnel, an underground car park): readings
+        // get no position rather than an old one.
+        m_lastFix.reset();
+        m_recorder.clearPosition();
+        setGpsStatus(tr("Waiting for a GPS fix…"));
+    }
     SensorModel::Entry &e = m_sensors->entry(row);
     e.series->append(t, value);
     m_recorder.record(row, t, value);
@@ -1727,6 +1759,143 @@ void ObdSession::countFailure(const QString &error)
 
 // --- Recording -----------------------------------------------------------------
 
+void ObdSession::setGpsLogging(bool on)
+{
+    if (m_gpsLogging == on)
+        return;
+    m_gpsLogging = on;
+    QSettings().setValue(QStringLiteral("record/gps"), on);
+    emit gpsChanged();
+}
+
+void ObdSession::setGpsStatus(const QString &status)
+{
+    if (m_gpsStatus == status)
+        return;
+    m_gpsStatus = status;
+    emit gpsChanged();
+}
+
+void ObdSession::startGps()
+{
+#ifdef OBD_HAVE_POSITIONING
+    if (m_gpsRow < 0 || m_gps)
+        return;
+    const quint64 generation = m_generation;
+    const auto begin = [this, generation] {
+        if (!isCurrent(generation) || m_state != Running || m_gps)
+            return;
+        m_gps = QGeoPositionInfoSource::createDefaultSource(this);
+        if (!m_gps) {
+            setGpsStatus(tr("This device has no GPS"));
+            appendLog(QStringLiteral("! ") + m_gpsStatus);
+            return;
+        }
+        m_gps->setPreferredPositioningMethods(QGeoPositionInfoSource::SatellitePositioningMethods);
+        m_gps->setUpdateInterval(1000);
+        connect(m_gps, &QGeoPositionInfoSource::positionUpdated, this, &ObdSession::gpsPosition);
+        connect(m_gps, &QGeoPositionInfoSource::errorOccurred, this, [this](QGeoPositionInfoSource::Error error) {
+            switch (error) {
+            case QGeoPositionInfoSource::AccessError:
+                setGpsStatus(tr("Location permission was denied"));
+                break;
+            case QGeoPositionInfoSource::ClosedError:
+                setGpsStatus(tr("Location is turned off in the phone's settings"));
+                break;
+            case QGeoPositionInfoSource::UpdateTimeoutError:
+                setGpsStatus(tr("No GPS fix"));
+                break;
+            default:
+                setGpsStatus(tr("GPS error"));
+                break;
+            }
+            appendLog(QStringLiteral("! GPS: ") + m_gpsStatus);
+        });
+        m_gps->startUpdates();
+        setGpsStatus(tr("Waiting for a GPS fix…"));
+        appendLog(tr("GPS on: speed and position recorded"));
+        updateServiceLocation();
+    };
+#if QT_CONFIG(permissions)
+    QLocationPermission permission;
+    permission.setAccuracy(QLocationPermission::Precise);
+    permission.setAvailability(QLocationPermission::WhenInUse);
+    switch (qApp->checkPermission(permission)) {
+    case Qt::PermissionStatus::Undetermined:
+        qApp->requestPermission(permission, this, [this, begin](const QPermission &result) {
+            if (result.status() == Qt::PermissionStatus::Granted) {
+                begin();
+            } else {
+                setGpsStatus(tr("Location permission was denied"));
+                appendLog(QStringLiteral("! GPS: ") + m_gpsStatus);
+            }
+        });
+        return;
+    case Qt::PermissionStatus::Denied:
+        setGpsStatus(tr("Location permission was denied. Allow \"Location\" for this app in Android settings."));
+        appendLog(QStringLiteral("! GPS: ") + m_gpsStatus);
+        return;
+    case Qt::PermissionStatus::Granted:
+        break;
+    }
+#endif
+    begin();
+#endif
+}
+
+void ObdSession::stopGps()
+{
+#ifdef OBD_HAVE_POSITIONING
+    if (m_gps) {
+        m_gps->stopUpdates();
+        disconnect(m_gps, nullptr, this, nullptr);
+        m_gps->deleteLater();
+        m_gps = nullptr;
+    }
+#endif
+    m_lastFix.reset();
+    m_recorder.clearPosition();
+    setGpsStatus(QString());
+}
+
+#ifdef OBD_HAVE_POSITIONING
+void ObdSession::gpsPosition(const QGeoPositionInfo &info)
+{
+    if (m_state != Running || m_gpsRow < 0 || !info.isValid() || !info.coordinate().isValid())
+        return;
+    const QGeoCoordinate c = info.coordinate();
+    gps::Fix fix;
+    fix.t = m_clock.elapsed() / 1000.0;
+    fix.latitude = c.latitude();
+    fix.longitude = c.longitude();
+    if (info.hasAttribute(QGeoPositionInfo::HorizontalAccuracy))
+        fix.accuracy = info.attribute(QGeoPositionInfo::HorizontalAccuracy);
+    // The GPS's own speed (Doppler) when it gives one, which is steadier
+    // than the distance between two fixes.
+    double kmh = -1;
+    if (info.hasAttribute(QGeoPositionInfo::GroundSpeed))
+        kmh = info.attribute(QGeoPositionInfo::GroundSpeed) * 3.6;
+    else if (m_lastFix)
+        kmh = gps::speedKmh(*m_lastFix, fix);
+    m_lastFix = fix;
+    m_recorder.setPosition(fix.latitude, fix.longitude,
+                           c.type() == QGeoCoordinate::Coordinate3D ? c.altitude() : qQNaN());
+    if (kmh >= 0)
+        recordValue(m_gpsRow, fix.t, kmh);
+    setGpsStatus(fix.accuracy >= 0 ? tr("GPS fix, ±%1 m").arg(qRound(fix.accuracy)) : tr("GPS fix"));
+}
+#endif
+
+void ObdSession::updateServiceLocation()
+{
+    // A service may only use the location while the app is in front when it
+    // was started for that; it started before the GPS, so it is told again.
+    if (!m_serviceOn || m_serviceLocation || !m_gps)
+        return;
+    m_serviceLocation = true;
+    background::start(tr("OBD Reader · %1").arg(m_connectionName), m_serviceText, true);
+}
+
 void ObdSession::setRecordAll(bool on)
 {
     if (m_recordAll == on)
@@ -1746,11 +1915,14 @@ void ObdSession::startRecording()
     for (int row = 0; row < m_sensors->size(); ++row) {
         const SensorModel::Entry &e = m_sensors->entry(row);
         const obd::PidInfo *info = e.pid >= 0 ? obd::findPid(quint8(e.pid)) : nullptr;
-        const QString name = e.pid == -1 ? obd::adapterVoltageName()
-                             : info      ? QString::fromUtf8(info->name)
-                                         : e.series->name();
+        const QString name = e.pid == -1                ? obd::adapterVoltageName()
+                             : e.pid == gps::kSpeedPid ? gps::speedName()
+                             : info                     ? QString::fromUtf8(info->name)
+                                                        : e.series->name();
         columns << (e.series->unit().isEmpty() ? name : QStringLiteral("%1 [%2]").arg(name, e.series->unit()));
     }
+    m_recorder.setPositionColumns(m_gpsRow >= 0);
+    m_recorder.clearPosition();
     if (m_recorder.start(Recorder::defaultDirectory(), m_connectionName, columns, m_clockStart))
         appendLog(tr("Recording to %1").arg(QFileInfo(m_recorder.filePath()).fileName()));
     else
@@ -2354,7 +2526,8 @@ void ObdSession::startService()
     }
     m_serviceOn = true;
     m_serviceText = m_statusText;
-    background::start(tr("OBD Reader · %1").arg(m_connectionName), m_serviceText);
+    m_serviceLocation = m_gps != nullptr;
+    background::start(tr("OBD Reader · %1").arg(m_connectionName), m_serviceText, m_serviceLocation);
     m_serviceTimer.start();
 }
 
@@ -2386,6 +2559,7 @@ void ObdSession::stopService()
     if (!m_serviceOn)
         return;
     m_serviceOn = false;
+    m_serviceLocation = false;
     background::stop();
 }
 

@@ -1,6 +1,7 @@
 #include "recording.h"
 
 #include "drivestyle.h"
+#include "gps.h"
 
 #include "obd/pids.h"
 
@@ -114,6 +115,8 @@ std::optional<Data> parse(const QByteArray &csv, QString *error)
         c.name = match.hasMatch() ? match.captured(1) : header[i];
         c.unit = match.hasMatch() ? match.captured(2) : QString();
         c.pid = obd::pidByName(c.name);
+        if (c.pid == -2)
+            c.pid = gps::pidByName(c.name);
         data.columns << c;
     }
 
@@ -140,8 +143,13 @@ std::optional<Data> parse(const QByteArray &csv, QString *error)
             if (fields[i].isEmpty())
                 continue;
             const double v = fields[i].toDouble(&ok);
-            if (ok)
-                data.columns[i - 2].points.push_back({t, v});
+            if (!ok)
+                continue;
+            Column &c = data.columns[i - 2];
+            // The position is on every row; only its changes are kept.
+            if (gps::isPosition(c.pid) && !c.points.empty() && c.points.back().v == v)
+                continue;
+            c.points.push_back({t, v});
         }
     }
     if (data.rowTimes.isEmpty()) {
@@ -183,6 +191,37 @@ QList<QPair<QString, QString>> summarize(const Data &data, const FuelSettings &s
         for (const Point &p : speed->points)
             km += integrator.add(p.t, p.v).area / 3600.0;
         out << qMakePair(QCoreApplication::translate("Recording", "Distance"), num(km, km < 10 ? 2 : 1) + QStringLiteral(" km"));
+    }
+
+    // The phone's GPS: its own distance, and how far the car's speed is
+    // from it over the same stretches (speedometers usually read high).
+    if (const Column *gpsSpeed = column(data, gps::kSpeedPid)) {
+        fuel::Integrator gpsIntegrator;
+        fuel::Integrator carIntegrator;
+        double gpsKm = 0;
+        double bothGpsKm = 0;
+        double bothCarKm = 0;
+        for (const Point &p : gpsSpeed->points) {
+            const fuel::Integrator::Step step = gpsIntegrator.add(p.t, p.v);
+            gpsKm += step.area / 3600.0;
+            const auto car = at(speed, p.t, 3);
+            if (!car) {
+                carIntegrator.reset();
+                continue;
+            }
+            const fuel::Integrator::Step carStep = carIntegrator.add(p.t, *car);
+            if (carStep.seconds > 0 && step.seconds > 0) {
+                bothCarKm += carStep.area / 3600.0;
+                bothGpsKm += step.area / 3600.0;
+            }
+        }
+        out << qMakePair(QCoreApplication::translate("Recording", "Distance by GPS"),
+                         num(gpsKm, gpsKm < 10 ? 2 : 1) + QStringLiteral(" km"));
+        if (bothGpsKm >= 1 && bothCarKm > 0) {
+            const double percent = (bothCarKm / bothGpsKm - 1) * 100;
+            out << qMakePair(QCoreApplication::translate("Recording", "Car's speed against GPS"),
+                             (percent >= 0 ? QStringLiteral("+") : QString()) + num(percent, 1) + QStringLiteral(" %"));
+        }
     }
 
     // Fuel, the same way as the Fuel tab with the current settings.

@@ -1,5 +1,6 @@
 #include "recordingviewer.h"
 
+#include "gps.h"
 #include "obd/pids.h"
 #include "recording.h"
 #include "sensorseries.h"
@@ -56,7 +57,8 @@ void RecordingViewer::load()
 
     int index = 0;
     for (const recording::Column &column : data->columns) {
-        if (column.points.empty())
+        // The position is no chart; GPS speed is.
+        if (column.points.empty() || gps::isPosition(column.pid))
             continue;
         const obd::PidInfo *info = column.pid >= 0 ? obd::findPid(quint8(column.pid)) : nullptr;
         double lo = std::numeric_limits<double>::max();
@@ -68,6 +70,7 @@ void RecordingViewer::load()
         // Shown in the UI language; the file has the English names.
         const QString name = info                ? obd::displayName(*info)
                              : column.pid == -1 ? QCoreApplication::translate("ObdSession", "Battery voltage (adapter)")
+                             : column.pid == gps::kSpeedPid ? QCoreApplication::translate("ObdSession", "GPS speed")
                                                 : column.name;
         auto *series = new SensorSeries(name, column.unit, info ? info->decimals : (column.pid == -1 ? 2 : 1),
                                         info ? info->min : lo, info ? info->max : hi,

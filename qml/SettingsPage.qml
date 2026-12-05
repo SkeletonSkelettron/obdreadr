@@ -163,6 +163,22 @@ Page {
                     Hint {
                         text: qsTr("Every sensor the car supports is read in the background, each at its own pace. Off: only the sensors on screen are read, and they update faster.")
                     }
+                    Switch {
+                        Layout.fillWidth: true
+                        Layout.topMargin: 8
+                        text: qsTr("Record GPS speed and position")
+                        checked: ObdSession.gpsLogging
+                        onToggled: ObdSession.gpsLogging = checked
+                    }
+                    Hint {
+                        text: qsTr("The phone's GPS: its speed as a sensor of its own, and latitude, longitude and altitude on every row of the recording. Asks for the location permission; takes effect from the next connection.")
+                    }
+                    Hint {
+                        visible: ObdSession.gpsStatus !== ""
+                        color: Theme.accent
+                        opacity: 1
+                        text: ObdSession.gpsStatus
+                    }
                 }
             }
 

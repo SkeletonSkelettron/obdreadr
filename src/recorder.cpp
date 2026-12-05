@@ -1,9 +1,13 @@
 #include "recorder.h"
 
+#include "gps.h"
+
 #include <QDir>
 #include <QFileInfo>
 #include <QRegularExpression>
 #include <QStandardPaths>
+
+#include <cmath>
 
 namespace {
 
@@ -71,6 +75,10 @@ bool Recorder::start(const QString &directory, const QString &label, const QStri
     m_buffer = "time_s,timestamp";
     for (const QString &column : columns)
         m_buffer += ',' + quoted(column);
+    if (m_positionColumns) {
+        m_buffer += ',' + quoted(gps::latitudeName()) + ',' + quoted(gps::longitudeName()) + ','
+                    + quoted(gps::altitudeName() + QStringLiteral(" [m]"));
+    }
     m_buffer += '\n';
     flush();
     m_flushTimer.start();
@@ -109,7 +117,22 @@ void Recorder::record(int column, double seconds, double value)
         if (i == column)
             m_buffer += QByteArray::number(value, 'g', 10);
     }
+    if (m_positionColumns)
+        m_buffer += m_position;
     m_buffer += '\n';
     if (m_buffer.size() >= kFlushBytes)
         flush();
+}
+
+void Recorder::setPosition(double latitude, double longitude, double altitude)
+{
+    // Six decimals: about 0.1 m, finer than any phone's GPS.
+    m_position = ',' + QByteArray::number(latitude, 'f', 6) + ',' + QByteArray::number(longitude, 'f', 6) + ',';
+    if (!std::isnan(altitude))
+        m_position += QByteArray::number(altitude, 'f', 0);
+}
+
+void Recorder::clearPosition()
+{
+    m_position = ",,,";
 }

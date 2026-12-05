@@ -8,6 +8,7 @@
 #include "customsensors.h"
 #include "elm327.h"
 #include "fuelmeter.h"
+#include "gps.h"
 #include "obd/batching.h"
 #include "recorder.h"
 #include "sensormodel.h"
@@ -25,6 +26,9 @@
 
 #include <functional>
 #include <optional>
+
+class QGeoPositionInfo;
+class QGeoPositionInfoSource;
 
 #ifdef OBD_HAVE_BLUETOOTH
 #include <QBluetoothDeviceInfo>
@@ -59,6 +63,10 @@ class ObdSession : public QObject
     Q_PROPERTY(int windowSeconds READ windowSeconds WRITE setWindowSeconds NOTIFY windowSecondsChanged)
     Q_PROPERTY(int viewTab READ viewTab WRITE setViewTab NOTIFY viewTabChanged)
     Q_PROPERTY(bool recordAll READ recordAll WRITE setRecordAll NOTIFY recordAllChanged)
+    // The phone's GPS in recordings (setting `record/gps`, default on): its
+    // speed as a sensor, the position on every row; from the next connection.
+    Q_PROPERTY(bool gpsLogging READ gpsLogging WRITE setGpsLogging NOTIFY gpsChanged)
+    Q_PROPERTY(QString gpsStatus READ gpsStatus NOTIFY gpsChanged)
     Q_PROPERTY(bool recording READ recording NOTIFY recordingChanged)
     Q_PROPERTY(QVariantList recordings READ recordings NOTIFY recordingsChanged)
     Q_PROPERTY(bool dtcBusy READ dtcBusy NOTIFY dtcChanged)
@@ -150,6 +158,9 @@ public:
     void setViewTab(int tab);
     bool recordAll() const { return m_recordAll; }
     void setRecordAll(bool on);
+    bool gpsLogging() const { return m_gpsLogging; }
+    void setGpsLogging(bool on);
+    QString gpsStatus() const { return m_gpsStatus; }
     bool recording() const { return m_recorder.isRecording(); }
     QVariantList recordings() const { return m_recordings; }
     bool dtcBusy() const { return m_dtcBusy; }
@@ -367,6 +378,7 @@ signals:
     void healthChanged();
     void testsChanged();
     void recordAllChanged();
+    void gpsChanged();
     void recordingChanged();
     void recordingsChanged();
     void scanningChanged();
@@ -443,6 +455,7 @@ private:
     bool m_newDrive = true; // the next discovery starts "this drive" from zero
     bool m_background = true;
     bool m_serviceOn = false;
+    bool m_serviceLocation = false; // the service may use the location
     QString m_serviceText;
     QTimer m_serviceTimer;   // refreshes the notification
     QTimer m_reconnectTimer;
@@ -490,6 +503,19 @@ private:
     QVariantList m_pairedDevices;
 
     void withBluetoothPermission(std::function<void()> action);
+
+    // The phone's GPS while polling, when gpsLogging was on at the start of
+    // the connection (m_gpsRow >= 0: the GPS speed sensor's row).
+    void startGps();
+    void stopGps();
+    void gpsPosition(const QGeoPositionInfo &info);
+    void setGpsStatus(const QString &status);
+    void updateServiceLocation();
+    bool m_gpsLogging = true;
+    QString m_gpsStatus;
+    QGeoPositionInfoSource *m_gps = nullptr;
+    int m_gpsRow = -1;
+    std::optional<gps::Fix> m_lastFix;
 #ifdef OBD_HAVE_BLUETOOTH
     void onDeviceDiscovered(const QBluetoothDeviceInfo &info);
     QBluetoothDeviceDiscoveryAgent *m_agent = nullptr;

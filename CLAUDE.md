@@ -135,7 +135,8 @@ QML (qml/): Main → ConnectPage → DashboardPage (5 tabs) → DiagnosticsPage,
 | `src/elm327.*` | Command queue with timeouts; after a timeout it drains the late answer; strips CAN headers once set |
 | `src/obdsession.*` | The state machine and everything QML calls |
 | `src/sensormodel.*`, `src/sensorseries.*` | Sensors, their samples and colors |
-| `src/recorder.*` | CSV writer, keeps the newest 50 files in AppDataLocation/recordings |
+| `src/recorder.*` | CSV writer, keeps the newest 50 files in AppDataLocation/recordings; optional position columns |
+| `src/gps.*` | GPS column ids (`kSpeedPid` -3, latitude -4, longitude -5, altitude -6) and names, distance and speed between fixes |
 | `src/language.*`, `i18n/` | UI language: translator, Georgian .ts and the filling script |
 | `src/accel.*` | 0–60 and 0–100 km/h timer |
 | `src/customsensors.*` | User-defined sensors: storage, validation, formulas |
@@ -337,6 +338,29 @@ Things worth knowing before changing them:
   `pollCheckEngine` refreshes the list every minute and its first poll
   calls `notifyServiceDue` (once a day, `service/notifiedOn`).
   ServicePage is reached from Settings and from the start page's card.
+- **GPS in recordings** (`gpsLogging`, setting `record/gps`, default on;
+  Qt Positioning, `OBD_HAVE_POSITIONING`, required on Android). Decided at
+  each connection: `finishDiscovery` adds a "GPS speed" entry (pid
+  `gps::kSpeedPid`, key `GPS`, never polled: `pollNext` skips it) and
+  `startRecording` turns on the recorder's position columns (Latitude,
+  Longitude, Altitude [m]) after the sensor columns. `startGps` (end of
+  `startPolling`) asks for `QLocationPermission` (precise, while in use),
+  then runs `QGeoPositionInfoSource::createDefaultSource` every second:
+  each fix sets `Recorder::setPosition`, so every following row carries
+  it, and records the GPS speed (the fix's GroundSpeed, else
+  `gps::speedKmh` between fixes) through `recordValue`; a fix older than
+  10 s clears the position. `teardown` calls `stopGps`. Android lets an
+  app read the location in the background only from a foreground service
+  of type location (manifest: `connectedDevice|location`,
+  FOREGROUND_SERVICE_LOCATION, ACCESS_COARSE_LOCATION; Qt Positioning
+  adds ACCESS_FINE_LOCATION itself), so `updateServiceLocation` calls
+  `background::start(..., true)` again once the GPS is on, and
+  `ObdService` adds the location type only with the permission granted
+  (falling back to connectedDevice alone). `recording::parse` knows the
+  GPS columns (`gps::pidByName`) and keeps only changes of the position;
+  the viewer charts GPS speed but not the position; `summarize` adds
+  "Distance by GPS" and "Car's speed against GPS" (the car's speed
+  integrated over the same stretches). Not yet tried on a phone.
 - **Settings page.** Everything that is not about one tab (connection,
   background, reminder, recording, alerts, custom sensors, language) is on
   `SettingsPage.qml`, reached from the start page's header and the dashboard
@@ -346,7 +370,7 @@ Things worth knowing before changing them:
   `car/make`, `car/model`, `car/year`, `car/vin`,
   `reminder/address`, `reminder/name`,
   `sensors/active`, `sensors/pinned`, `view/window`, `view/tab`,
-  `view/keepScreenOn`, `record/all`, `background/enabled`, `fuel/type`,
+  `view/keepScreenOn`, `record/all`, `record/gps`, `background/enabled`, `fuel/type`,
   `fuel/engineLiters`, `fuel/correction`, `fuel/price`, `fuel/total/*`,
   `fuel/trip/*`, `fuel/history`, `fuel/drive/*`, `fuel/drives`,
   `battery/history`, `dtc/history`, `service/items`, `service/odometer`,

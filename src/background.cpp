@@ -36,9 +36,17 @@ bool supported()
     return true;
 }
 
-void start(const QString &title, const QString &text)
+void start(const QString &title, const QString &text, bool location)
 {
-    notify("start", title, text);
+    const QJniObject ctx = context();
+    if (!ctx.isValid())
+        return;
+    const QJniObject jTitle = QJniObject::fromString(title);
+    const QJniObject jText = QJniObject::fromString(text);
+    QJniObject::callStaticMethod<void>(kClass, "start",
+                                       "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Z)V",
+                                       ctx.object(), jTitle.object<jstring>(), jText.object<jstring>(),
+                                       jboolean(location));
 }
 
 void update(const QString &title, const QString &text)
@@ -121,7 +129,7 @@ void requestUnrestricted()
 namespace background {
 
 bool supported() { return false; }
-void start(const QString &, const QString &) {}
+void start(const QString &, const QString &, bool) {}
 void update(const QString &, const QString &) {}
 void stop() {}
 void alert(const QString &, const QString &) {}

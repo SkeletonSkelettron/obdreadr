@@ -962,4 +962,23 @@ T = {
     "Delete": "წაშლა",
     "Oil, filters, spark plugs, brake fluid and coolant, by distance or months. %n due or due soon.":
         "ზეთი, ფილტრები, სანთლები, სამუხრუჭე სითხე და ანტიფრიზი, მანძილით ან თვეებით. %n დროზეა ან მალე იქნება.",
+
+    # GPS in recordings (1.1.0)
+    "GPS speed": "GPS სიჩქარე",
+    "Waiting for a GPS fix…": "GPS სიგნალს ველოდები…",
+    "This device has no GPS": "ამ მოწყობილობას GPS არ აქვს",
+    "Location permission was denied": "მდებარეობის ნებართვა არ მიეცა",
+    "Location is turned off in the phone's settings": "ტელეფონის პარამეტრებში მდებარეობა გამორთულია",
+    "No GPS fix": "GPS სიგნალი არ არის",
+    "GPS error": "GPS-ის შეცდომა",
+    "GPS on: speed and position recorded": "GPS ჩართულია: სიჩქარე და მდებარეობა იწერება",
+    "Location permission was denied. Allow \"Location\" for this app in Android settings.":
+        "მდებარეობის ნებართვა არ მიეცა. Android-ის პარამეტრებში ამ აპს „მდებარეობა“ დაუშვით.",
+    "GPS fix, ±%1 m": "GPS სიგნალი, ±%1 მ",
+    "GPS fix": "GPS სიგნალი",
+    "Distance by GPS": "მანძილი GPS-ით",
+    "Car's speed against GPS": "მანქანის სიჩქარე GPS-თან შედარებით",
+    "Record GPS speed and position": "GPS სიჩქარე და მდებარეობა",
+    "The phone's GPS: its speed as a sensor of its own, and latitude, longitude and altitude on every row of the recording. Asks for the location permission; takes effect from the next connection.":
+        "ტელეფონის GPS: მისი სიჩქარე ცალკე სენსორად, განედი, გრძედი და სიმაღლე კი ჩანაწერის ყოველ სტრიქონში. ითხოვს მდებარეობის ნებართვას; მოქმედებს შემდეგი დაკავშირებიდან.",
 }

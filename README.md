@@ -78,8 +78,8 @@ car through an ELM327 OBD-II adapter and draws it as scrolling charts.
 - **Recordings in the app**: tap a recording to see its summary (duration,
   distance, fuel and cost, idling, harsh accelerations and brakings, time
   over 120 km/h, top speed and engine speed, highest coolant temperature,
-  voltage range, warm idle, fuel trim, gaps) and a chart of every sensor
-  over the whole drive.
+  voltage range, warm idle, fuel trim, gaps, distance by GPS and the car's
+  speed against the GPS) and a chart of every sensor over the whole drive.
 - **Recordings for a computer.** Every connection is saved as a CSV file
   (a time column, a timestamp column and one column per sensor, one row per
   reading). ⋮ → Recordings exports a file through Android's save dialog, to
@@ -87,6 +87,12 @@ car through an ELM327 OBD-II adapter and draws it as scrolling charts.
   sensor the car supports is read in the background, each at its own pace:
   fast-changing ones such as engine speed every second, slow ones such as
   temperatures every few seconds; sensors on screen are read more often.
+- **GPS in recordings.** With **Record GPS speed and position** (Settings,
+  on by default) the phone's GPS speed is a sensor of its own, charted and
+  recorded like the car's, and every row of a recording ends with the
+  latitude, longitude and altitude of the latest fix (empty when there was
+  none for 10 s). The app asks for the location permission at the first
+  connection; the background notification then also keeps the GPS running.
 - **Counts in the background.** On Android, while connected, a notification
   with the current figures keeps the app reading the car with the screen off
   or another app open (a foreground service with a wake lock). A connection
@@ -205,6 +211,7 @@ your own, add the repository secrets `ANDROID_KEYSTORE_BASE64`,
 | `src/elm327.*` | Command queue: one command at a time, answer up to the `>` prompt |
 | `src/obdsession.*` | Connecting, initializing, discovering sensors, polling |
 | `src/recorder.*` | Writing each session's readings to a CSV file |
+| `src/gps.*` | GPS helpers: column ids and names, distance and speed between fixes |
 | `src/chartbase.*`, `src/linechart.*`, `src/overlaychart.*` | The charts, painted with `QQuickPaintedItem` |
 | `qml/` | The user interface (Qt Quick Controls, Material style) |
 | `tests/` | Unit tests of the parser (CAN headers, multi-PID answers), PID formulas, fault codes, monitors, health checks, fuel consumption, the recorder and the simulator |

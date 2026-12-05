@@ -4,9 +4,11 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.Manifest;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.IBinder;
@@ -16,12 +18,15 @@ import android.util.Log;
 // Keeps the app's process in the foreground while it is connected to the
 // car, so Android neither freezes nor kills it with the screen off, and holds
 // a partial wake lock so the CPU keeps polling. The work itself stays in the
-// Qt code; this service only shows the ongoing notification.
+// Qt code; this service only shows the ongoing notification. With the GPS
+// in recordings it also runs as a location service, since Android gives an
+// app the location in the background only through one.
 public class ObdService extends Service {
     static final String TAG = "ObdService";
     static final int NOTIFICATION_ID = 7;
     static final String EXTRA_TITLE = "title";
     static final String EXTRA_TEXT = "text";
+    static final String EXTRA_LOCATION = "location";
     private static final String CHANNEL_ID = "connection";
     private static final long WAKE_LOCK_MS = 12L * 60 * 60 * 1000;
 
@@ -37,16 +42,22 @@ public class ObdService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         String title = intent != null ? intent.getStringExtra(EXTRA_TITLE) : null;
         String text = intent != null ? intent.getStringExtra(EXTRA_TEXT) : null;
+        boolean location = intent != null && intent.getBooleanExtra(EXTRA_LOCATION, false) && hasLocationPermission();
         Notification notification = build(this, title, text);
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
-                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
-            else
-                startForeground(NOTIFICATION_ID, notification);
+            startInForeground(notification, location);
         } catch (RuntimeException e) {
-            Log.w(TAG, "Cannot run in the foreground", e);
-            stopSelf();
-            return START_NOT_STICKY;
+            // Android 14 refuses a location service without the permission;
+            // the connection itself still deserves the foreground.
+            Log.w(TAG, "Cannot run in the foreground" + (location ? " with the location" : ""), e);
+            try {
+                if (!location)
+                    throw e;
+                startInForeground(notification, false);
+            } catch (RuntimeException again) {
+                stopSelf();
+                return START_NOT_STICKY;
+            }
         }
         running = true;
         if (wakeLock == null) {
@@ -58,6 +69,22 @@ public class ObdService extends Service {
         // Not restarted by Android after being killed: without the Qt app
         // there is nothing to keep alive.
         return START_NOT_STICKY;
+    }
+
+    private void startInForeground(Notification notification, boolean location) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            int type = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE;
+            if (location)
+                type |= ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION;
+            startForeground(NOTIFICATION_ID, notification, type);
+        } else {
+            startForeground(NOTIFICATION_ID, notification);
+        }
+    }
+
+    private boolean hasLocationPermission() {
+        return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
     }
 
     @Override

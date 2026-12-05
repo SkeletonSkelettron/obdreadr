@@ -1962,6 +1962,10 @@ Switch the engine off and leave the ignition on.</source>
         <translation>საკუთარი სენსორი %1 გამოტოვდა: %2</translation>
     </message>
     <message>
+        <source>GPS speed</source>
+        <translation>GPS სიჩქარე</translation>
+    </message>
+    <message>
         <source>Sensors: %1</source>
         <translation>სენსორები: %1</translation>
     </message>
@@ -2005,6 +2009,10 @@ Switch the engine off and leave the ignition on.</source>
         <translation>%1: მონაცემი არ არის, დაფიდან მოიხსნა</translation>
     </message>
     <message>
+        <source>Waiting for a GPS fix…</source>
+        <translation>GPS სიგნალს ველოდები…</translation>
+    </message>
+    <message>
         <source>0–100 km/h in %1 s</source>
         <translation>0–100 კმ/სთ %1 წამში</translation>
     </message>
@@ -2019,6 +2027,42 @@ Switch the engine off and leave the ignition on.</source>
     <message>
         <source>Lost contact with the car (%1)</source>
         <translation>მანქანასთან კავშირი დაიკარგა (%1)</translation>
+    </message>
+    <message>
+        <source>This device has no GPS</source>
+        <translation>ამ მოწყობილობას GPS არ აქვს</translation>
+    </message>
+    <message>
+        <source>Location permission was denied</source>
+        <translation>მდებარეობის ნებართვა არ მიეცა</translation>
+    </message>
+    <message>
+        <source>Location is turned off in the phone&apos;s settings</source>
+        <translation>ტელეფონის პარამეტრებში მდებარეობა გამორთულია</translation>
+    </message>
+    <message>
+        <source>No GPS fix</source>
+        <translation>GPS სიგნალი არ არის</translation>
+    </message>
+    <message>
+        <source>GPS error</source>
+        <translation>GPS-ის შეცდომა</translation>
+    </message>
+    <message>
+        <source>GPS on: speed and position recorded</source>
+        <translation>GPS ჩართულია: სიჩქარე და მდებარეობა იწერება</translation>
+    </message>
+    <message>
+        <source>Location permission was denied. Allow &quot;Location&quot; for this app in Android settings.</source>
+        <translation>მდებარეობის ნებართვა არ მიეცა. Android-ის პარამეტრებში ამ აპს „მდებარეობა“ დაუშვით.</translation>
+    </message>
+    <message>
+        <source>GPS fix, ±%1 m</source>
+        <translation>GPS სიგნალი, ±%1 მ</translation>
+    </message>
+    <message>
+        <source>GPS fix</source>
+        <translation>GPS სიგნალი</translation>
     </message>
     <message>
         <source>Recording to %1</source>
@@ -2892,6 +2936,14 @@ Switch the engine off and leave the ignition on.</source>
         <translation>მანძილი</translation>
     </message>
     <message>
+        <source>Distance by GPS</source>
+        <translation>მანძილი GPS-ით</translation>
+    </message>
+    <message>
+        <source>Car&apos;s speed against GPS</source>
+        <translation>მანქანის სიჩქარე GPS-თან შედარებით</translation>
+    </message>
+    <message>
         <source>Fuel</source>
         <translation>საწვავი</translation>
     </message>
@@ -3356,6 +3408,14 @@ Switch the engine off and leave the ignition on.</source>
     <message>
         <source>Every sensor the car supports is read in the background, each at its own pace. Off: only the sensors on screen are read, and they update faster.</source>
         <translation>მანქანის ყველა სენსორი ფონზე იკითხება, თითო თავისი სიხშირით. გამორთულისას იკითხება მხოლოდ ეკრანზე გამოტანილი და ისინი უფრო სწრაფად ახლდება.</translation>
+    </message>
+    <message>
+        <source>Record GPS speed and position</source>
+        <translation>GPS სიჩქარე და მდებარეობა</translation>
+    </message>
+    <message>
+        <source>The phone&apos;s GPS: its speed as a sensor of its own, and latitude, longitude and altitude on every row of the recording. Asks for the location permission; takes effect from the next connection.</source>
+        <translation>ტელეფონის GPS: მისი სიჩქარე ცალკე სენსორად, განედი, გრძედი და სიმაღლე კი ჩანაწერის ყოველ სტრიქონში. ითხოვს მდებარეობის ნებართვას; მოქმედებს შემდეგი დაკავშირებიდან.</translation>
     </message>
     <message>
         <source>Alerts</source>

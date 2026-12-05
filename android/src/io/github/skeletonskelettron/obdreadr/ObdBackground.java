@@ -37,11 +37,13 @@ public final class ObdBackground {
 
     private ObdBackground() {}
 
-    public static void start(Context context, String title, String text) {
+    // Also called again while it runs, with location once the GPS is on.
+    public static void start(Context context, String title, String text, boolean location) {
         askForNotifications(context);
         Intent intent = new Intent(context, ObdService.class)
                 .putExtra(ObdService.EXTRA_TITLE, title)
-                .putExtra(ObdService.EXTRA_TEXT, text);
+                .putExtra(ObdService.EXTRA_TEXT, text)
+                .putExtra(ObdService.EXTRA_LOCATION, location);
         try {
             context.startForegroundService(intent);
         } catch (RuntimeException e) {

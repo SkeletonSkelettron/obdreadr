@@ -22,7 +22,9 @@ struct Point {
 struct Column {
     QString name;
     QString unit;
-    int pid;                   // mode 01 PID, -1 the adapter voltage, -2 unknown
+    int pid;                   // mode 01 PID, -1 the adapter voltage, -2 unknown,
+                               // gps::kSpeedPid ... gps::kAltitudePid for the GPS
+                               // (the position columns keep only their changes)
     std::vector<Point> points; // in time order
 };
 
@@ -46,7 +48,8 @@ struct FuelSettings {
 
 // Label and value pairs: duration, gaps, distance, fuel, average and cost,
 // top speed and engine speed, highest coolant temperature, voltage range,
-// warm idle speed and average fuel trim, as far as the recording has them.
+// warm idle speed and average fuel trim, GPS distance and the car's speed
+// against the GPS, as far as the recording has them.
 QList<QPair<QString, QString>> summarize(const Data &data, const FuelSettings &settings);
 
 } // namespace recording
