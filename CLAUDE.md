@@ -32,8 +32,9 @@ every start, fault code history, report for a mechanic, service
 reminders, driving style, fuel cut-off in the fuel estimate; 0.6.0 was
 never tagged), v1.0.1 (tabs in two rows, `RowTabs`, so the Georgian
 names show in full), v1.0.2 (the launcher icon) v1.0.3 (Palenight-inspired
-colours for the interface, diagnostics and charts) and v1.0.4 (the demo
-car never starts by itself). Every push to
+colours for the interface, diagnostics and charts) , v1.0.4 (the demo
+car never starts by itself) and v1.1.0 (5 Dec 2026: GPS speed and
+position in recordings). Every push to
 `master` also refreshes the rolling "continuous" pre-release, which the owner
 installs on the phone from
 `https://github.com/SkeletonSkelettron/obdreadr/releases/download/continuous/obdreadr-arm64-v8a.apk`.
