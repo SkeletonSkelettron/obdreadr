@@ -85,6 +85,26 @@ jobs:
             -DANDROID_NDK_ROOT="$ANDROID_NDK_ROOT" \
             -DOBD_VERSION_CODE=${{ github.run_number }} 2>&1 | tee configure.log
 
+      # Maven Central answers GitHub's runners with 429 Too Many Requests at
+      # times (all of 5 Dec 2026); Google's mirror of it does not, so Gradle
+      # asks the mirror first (AGP itself still comes from google()).
+      - name: Use Google's Maven Central mirror
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/maven-mirror.gradle <<'EOF'
+          allprojects {
+              buildscript {
+                  repositories {
+                      maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
+                  }
+              }
+              repositories {
+                  maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
+              }
+          }
+          EOF
+          cat ~/.gradle/init.d/maven-mirror.gradle
+
       - name: Build APK
         run: |
           set -o pipefail
