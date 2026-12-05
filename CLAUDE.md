@@ -447,7 +447,11 @@ originals).
   installs over the last one; repository secrets `ANDROID_KEYSTORE_*` would
   replace it), uploads it as an artifact.
 - **release**: on a push to `master` it replaces the `continuous`
-  pre-release; on a `v*` tag it creates a versioned release.
+  pre-release; on a `v*` tag it creates a versioned release. A failed run
+  leaves `continuous` as it was (re-running a job needs a signed-in admin,
+  so the fix from here is another push). The APK step tries up to three
+  times when Gradle's downloads are refused (Maven Central answered 429
+  Too Many Requests on 5 Dec 2026).
 
 To release a version: bump `project(... VERSION x.y.z)` in CMakeLists.txt,
 push to master, then `git tag -a vX.Y.Z -m "OBD Reader X.Y.Z"` and push the tag.

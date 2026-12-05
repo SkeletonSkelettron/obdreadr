@@ -88,7 +88,17 @@ jobs:
       - name: Build APK
         run: |
           set -o pipefail
-          cmake --build build --target apk 2>&1 | tee build.log
+          # Maven Central sometimes refuses GitHub's runners for a while
+          # (429 Too Many Requests); Gradle keeps what it got, so try again.
+          for attempt in 1 2 3; do
+            if cmake --build build --target apk 2>&1 | tee build.log; then
+              exit 0
+            fi
+            grep -qE "status code 429|Could not (GET|resolve)" build.log || exit 1
+            echo "Downloads were refused; trying again in $((attempt * 60)) s"
+            sleep $((attempt * 60))
+          done
+          exit 1
 
       # Job logs need a signed-in admin; annotations are public, so put the
       # error there too.
