@@ -93,6 +93,8 @@ car through an ELM327 OBD-II adapter and draws it as scrolling charts.
   latitude, longitude and altitude of the latest fix (empty when there was
   none for 10 s). The app asks for the location permission at the first
   connection; the background notification then also keeps the GPS running.
+  When the phone's Location switch is off, an alert says so (once each
+  time it is found off), and the GPS starts again when it is turned back on.
 - **Counts in the background.** On Android, while connected, a notification
   with the current figures keeps the app reading the car with the screen off
   or another app open (a foreground service with a wake lock). A connection

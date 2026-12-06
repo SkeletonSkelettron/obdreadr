@@ -2065,6 +2065,18 @@ Switch the engine off and leave the ignition on.</source>
         <translation>GPS სიგნალი</translation>
     </message>
     <message>
+        <source>Location is off</source>
+        <translation>მდებარეობა გამორთულია</translation>
+    </message>
+    <message>
+        <source>GPS speed and position are not being recorded. Turn on Location in the phone&apos;s quick settings.</source>
+        <translation>GPS-ით სიჩქარე და მდებარეობა არ იწერება. ჩართეთ მდებარეობა ტელეფონის სწრაფ პარამეტრებში.</translation>
+    </message>
+    <message>
+        <source>Location is on again: GPS restarted</source>
+        <translation>მდებარეობა ისევ ჩაირთო: GPS თავიდან ჩაირთო</translation>
+    </message>
+    <message>
         <source>Recording to %1</source>
         <translation>იწერება: %1</translation>
     </message>

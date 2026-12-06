@@ -18,7 +18,7 @@
 namespace alerts {
 
 struct Alert {
-    QString key;   // "coolant", "charging", "battery", "overcharging", "mil", "rpm", "fuel"
+    QString key;   // "coolant", "charging", "battery", "overcharging", "mil", "rpm", "fuel", "gps"
     QString title;
     QString text;
 };

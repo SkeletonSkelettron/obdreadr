@@ -1,6 +1,7 @@
 #include "gps.h"
 
 #include <cmath>
+#include <utility>
 
 namespace gps {
 
@@ -53,6 +54,14 @@ double speedKmh(const Fix &previous, const Fix &current)
         return -1;
     const double metres = distanceMeters(previous.latitude, previous.longitude, current.latitude, current.longitude);
     return metres / dt * 3.6;
+}
+
+LocationWatch::Action LocationWatch::report(bool on)
+{
+    const std::optional<bool> before = std::exchange(m_on, on);
+    if (!on)
+        return before == false ? Action::None : Action::Warn;
+    return before == false ? Action::Restart : Action::None;
 }
 
 } // namespace gps

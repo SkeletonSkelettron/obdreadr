@@ -429,6 +429,28 @@ private slots:
         QVERIFY(!gps::isPosition(gps::kSpeedPid));
     }
 
+    void watchesLocationSwitch()
+    {
+        // 6 Dec 2026: the phone's Location was off for a whole drive and
+        // nothing said so. A warning once per time it is off, a restart of
+        // the GPS when it comes back.
+        using A = gps::LocationWatch::Action;
+        gps::LocationWatch watch;
+        QCOMPARE(watch.report(true), A::None);
+        QCOMPARE(watch.report(false), A::Warn);
+        QCOMPARE(watch.report(false), A::None);
+        QCOMPARE(watch.report(true), A::Restart);
+        QCOMPARE(watch.report(true), A::None);
+        QCOMPARE(watch.report(false), A::Warn);
+
+        gps::LocationWatch offAtStart;
+        QCOMPARE(offAtStart.report(false), A::Warn);
+        // An automatic reconnect keeps the watch: still off, no new warning.
+        QCOMPARE(offAtStart.report(false), A::None);
+        offAtStart.reset(); // a connection the user starts
+        QCOMPARE(offAtStart.report(false), A::Warn);
+    }
+
     void recordsGpsPosition()
     {
         QTemporaryDir dir;

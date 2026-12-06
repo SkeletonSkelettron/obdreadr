@@ -172,6 +172,8 @@ ObdSession::ObdSession(QObject *parent)
 
     m_milTimer.setInterval(kMilPollMs);
     connect(&m_milTimer, &QTimer::timeout, this, &ObdSession::pollCheckEngine);
+    m_locationTimer.setInterval(10000);
+    connect(&m_locationTimer, &QTimer::timeout, this, [this] { checkLocation(background::locationEnabled()); });
 
     m_healthTimer.setInterval(2000);
     connect(&m_healthTimer, &QTimer::timeout, this, &ObdSession::evaluateHealth);
@@ -1035,6 +1037,7 @@ void ObdSession::startTransport(const QString &name, TransportFactory factory, b
         m_newDrive = true;
         m_sinceData.invalidate();
         m_alerts.reset();
+        m_locationWatch.reset();
     }
 
     m_lastName = name;
@@ -1801,6 +1804,7 @@ void ObdSession::startGps()
                 break;
             case QGeoPositionInfoSource::ClosedError:
                 setGpsStatus(tr("Location is turned off in the phone's settings"));
+                checkLocation(background::locationEnabled());
                 break;
             case QGeoPositionInfoSource::UpdateTimeoutError:
                 setGpsStatus(tr("No GPS fix"));
@@ -1815,6 +1819,12 @@ void ObdSession::startGps()
         setGpsStatus(tr("Waiting for a GPS fix…"));
         appendLog(tr("GPS on: speed and position recorded"));
         updateServiceLocation();
+        // With the phone's Location switch off the GPS just stays silent, so
+        // the switch itself is watched (Android only).
+        if (background::supported()) {
+            m_locationTimer.start();
+            checkLocation(background::locationEnabled());
+        }
     };
 #if QT_CONFIG(permissions)
     QLocationPermission permission;
@@ -1845,6 +1855,7 @@ void ObdSession::startGps()
 
 void ObdSession::stopGps()
 {
+    m_locationTimer.stop();
 #ifdef OBD_HAVE_POSITIONING
     if (m_gps) {
         m_gps->stopUpdates();
@@ -1885,6 +1896,32 @@ void ObdSession::gpsPosition(const QGeoPositionInfo &info)
     setGpsStatus(fix.accuracy >= 0 ? tr("GPS fix, ±%1 m").arg(qRound(fix.accuracy)) : tr("GPS fix"));
 }
 #endif
+
+// The phone's Location switch (every 10 s while the GPS records): a warning
+// once each time it is found off, and when it comes back the GPS is started
+// again, since a source that found it off may have given up.
+void ObdSession::checkLocation(bool on)
+{
+    switch (m_locationWatch.report(on)) {
+    case gps::LocationWatch::Action::Warn:
+        setGpsStatus(tr("Location is turned off in the phone's settings"));
+        deliver({{QStringLiteral("gps"), tr("Location is off"),
+                  tr("GPS speed and position are not being recorded. Turn on Location in the phone's quick settings.")}});
+        break;
+    case gps::LocationWatch::Action::Restart:
+#ifdef OBD_HAVE_POSITIONING
+        if (m_gps) {
+            m_gps->stopUpdates();
+            m_gps->startUpdates();
+        }
+#endif
+        setGpsStatus(tr("Waiting for a GPS fix…"));
+        appendLog(tr("Location is on again: GPS restarted"));
+        break;
+    case gps::LocationWatch::Action::None:
+        break;
+    }
+}
 
 void ObdSession::updateServiceLocation()
 {

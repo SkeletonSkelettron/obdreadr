@@ -511,11 +511,14 @@ private:
     void gpsPosition(const QGeoPositionInfo &info);
     void setGpsStatus(const QString &status);
     void updateServiceLocation();
+    void checkLocation(bool on);
     bool m_gpsLogging = true;
     QString m_gpsStatus;
     QGeoPositionInfoSource *m_gps = nullptr;
     int m_gpsRow = -1;
     std::optional<gps::Fix> m_lastFix;
+    QTimer m_locationTimer; // looks at the phone's Location switch
+    gps::LocationWatch m_locationWatch; // reset on a connection the user starts
 #ifdef OBD_HAVE_BLUETOOTH
     void onDeviceDiscovered(const QBluetoothDeviceInfo &info);
     QBluetoothDeviceDiscoveryAgent *m_agent = nullptr;

@@ -350,7 +350,15 @@ Things worth knowing before changing them:
   each fix sets `Recorder::setPosition`, so every following row carries
   it, and records the GPS speed (the fix's GroundSpeed, else
   `gps::speedKmh` between fixes) through `recordValue`; a fix older than
-  10 s clears the position. `teardown` calls `stopGps`. Android lets an
+  10 s clears the position. With the phone's Location switch off the
+  source just stays silent (the 6 Dec 2026 drive to Sagarejo has no
+  position at all), so on Android `m_locationTimer` asks
+  `background::locationEnabled()` (`ObdBackground.locationEnabled`) every
+  10 s and `checkLocation` feeds `gps::LocationWatch`: an alert ("Location
+  is off", key `gps`, delivered also with alerts off) once each time it is
+  found off, and `stopUpdates`/`startUpdates` when it comes back; the
+  watch is reset only on a connection the user starts, so automatic
+  reconnects do not repeat the alert. `teardown` calls `stopGps`. Android lets an
   app read the location in the background only from a foreground service
   of type location (manifest: `connectedDevice|location`,
   FOREGROUND_SERVICE_LOCATION, ACCESS_COARSE_LOCATION; Qt Positioning
@@ -361,7 +369,9 @@ Things worth knowing before changing them:
   GPS columns (`gps::pidByName`) and keeps only changes of the position;
   the viewer charts GPS speed but not the position; `summarize` adds
   "Distance by GPS" and "Car's speed against GPS" (the car's speed
-  integrated over the same stretches). Not yet tried on a phone.
+  integrated over the same stretches). Confirmed on a phone on 6 Dec
+  2026 (Sagarejo to Tbilisi, 58 km; the car's speed reads 0.7 % under the
+  GPS's at 50–100 km/h).
 - **Settings page.** Everything that is not about one tab (connection,
   background, reminder, recording, alerts, custom sensors, language) is on
   `SettingsPage.qml`, reached from the start page's header and the dashboard

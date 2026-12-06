@@ -107,6 +107,14 @@ void keepScreenOn(bool on)
                                            jboolean(on));
 }
 
+bool locationEnabled()
+{
+    const QJniObject ctx = context();
+    return !ctx.isValid()
+           || QJniObject::callStaticMethod<jboolean>(kClass, "locationEnabled", "(Landroid/content/Context;)Z",
+                                                     ctx.object());
+}
+
 bool batteryRestricted()
 {
     const QJniObject ctx = context();
@@ -138,6 +146,7 @@ void setReminderDevice(const QString &) {}
 QString pairedDevicesJson() { return QStringLiteral("[]"); }
 void setBrightness(double) {}
 void keepScreenOn(bool) {}
+bool locationEnabled() { return true; }
 bool batteryRestricted() { return false; }
 void requestUnrestricted() {}
 

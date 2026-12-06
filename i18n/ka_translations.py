@@ -981,4 +981,8 @@ T = {
     "Record GPS speed and position": "GPS სიჩქარე და მდებარეობა",
     "The phone's GPS: its speed as a sensor of its own, and latitude, longitude and altitude on every row of the recording. Asks for the location permission; takes effect from the next connection.":
         "ტელეფონის GPS: მისი სიჩქარე ცალკე სენსორად, განედი, გრძედი და სიმაღლე კი ჩანაწერის ყოველ სტრიქონში. ითხოვს მდებარეობის ნებართვას; მოქმედებს შემდეგი დაკავშირებიდან.",
+    "Location is off": "მდებარეობა გამორთულია",
+    "GPS speed and position are not being recorded. Turn on Location in the phone's quick settings.":
+        "GPS-ით სიჩქარე და მდებარეობა არ იწერება. ჩართეთ მდებარეობა ტელეფონის სწრაფ პარამეტრებში.",
+    "Location is on again: GPS restarted": "მდებარეობა ისევ ჩაირთო: GPS თავიდან ჩაირთო",
 }

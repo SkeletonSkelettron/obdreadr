@@ -2,6 +2,8 @@
 
 #include <QString>
 
+#include <optional>
+
 // The phone's GPS in recordings: its speed as a sensor of its own, and the
 // position (latitude, longitude, altitude) written on every row.
 namespace gps {
@@ -40,5 +42,19 @@ double speedKmh(const Fix &previous, const Fix &current);
 
 // A fix this long ago no longer gives the position of a reading.
 constexpr double kStaleSeconds = 10;
+
+// Whether the phone's location is on, checked again and again while the
+// GPS records: warns once each time it is found off (also at the start)
+// and says to start the GPS again when it comes back.
+class LocationWatch
+{
+public:
+    enum class Action { None, Warn, Restart };
+    Action report(bool on);
+    void reset() { m_on.reset(); }
+
+private:
+    std::optional<bool> m_on;
+};
 
 } // namespace gps
