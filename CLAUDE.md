@@ -34,8 +34,10 @@ never tagged), v1.0.1 (tabs in two rows, `RowTabs`, so the Georgian
 names show in full), v1.0.2 (the launcher icon) v1.0.3 (Palenight-inspired
 colours for the interface, diagnostics and charts) , v1.0.4 (the demo
 car never starts by itself), v1.1.0 (5 Dec 2026: GPS speed and
-position in recordings) and v1.1.1 (6 Dec 2026: an alert when the
-phone's Location is off, ✕ on the service card and alert banners). Every push to
+position in recordings), v1.1.1 (6 Dec 2026: an alert when the
+phone's Location is off, ✕ on the service card and alert banners) and
+v1.2.0 (6 Dec 2026: each car's own settings by VIN, engine torque and
+power, lambda from PIDs 34-3B, catalyst overheating alert). Every push to
 `master` also refreshes the rolling "continuous" pre-release, which the owner
 installs on the phone from
 `https://github.com/SkeletonSkelettron/obdreadr/releases/download/continuous/obdreadr-arm64-v8a.apk`.
