@@ -129,7 +129,9 @@ car through an ELM327 OBD-II adapter and draws it as scrolling charts.
   many km or months since it was last done. The distance comes from the
   car's odometer when it reports one, else from a reading you type plus
   what the app measured since. Items due or nearly due show on the start
-  page, and connecting raises an alert once a day when one is due.
+  page, and connecting raises an alert once a day when one is due. The
+  card's ✕ closes it (and stops that alert) until a reminder changes, from
+  nearly due to due or a new one; alert banners have a ✕ too.
 - **Demo car**, a built-in simulated ELM327, for trying the app without a car.
 - Shows the VIN, the protocol and the battery voltage, and keeps a log of the
   conversation with the adapter (⋮ → Log).

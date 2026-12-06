@@ -254,10 +254,20 @@ Page {
                     anchors.fill: parent
                     spacing: 6
 
-                    Label {
-                        text: qsTr("Service")
-                        font.pixelSize: 16
-                        font.weight: Font.Medium
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Label {
+                            Layout.fillWidth: true
+                            text: qsTr("Service")
+                            font.pixelSize: 16
+                            font.weight: Font.Medium
+                        }
+                        // Hides these reminders until one of them changes.
+                        ToolButton {
+                            text: "✕"
+                            Accessible.name: qsTr("Close")
+                            onClicked: ObdSession.dismissServiceAttention()
+                        }
                     }
                     Repeater {
                         model: ObdSession.serviceAttention

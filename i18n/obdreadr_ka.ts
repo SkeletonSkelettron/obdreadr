@@ -636,6 +636,10 @@ Switch the engine off and leave the ignition on.</source>
         <translation>სერვისი</translation>
     </message>
     <message>
+        <source>Close</source>
+        <translation>დახურვა</translation>
+    </message>
+    <message>
         <source>Service reminders…</source>
         <translation>სერვისის შეხსენებები…</translation>
     </message>
@@ -1590,6 +1594,10 @@ Switch the engine off and leave the ignition on.</source>
     <message>
         <source>OBD Reader</source>
         <translation>OBD Reader</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>დახურვა</translation>
     </message>
 </context>
 <context>

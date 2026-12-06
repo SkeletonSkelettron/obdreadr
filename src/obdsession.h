@@ -305,6 +305,10 @@ public:
     // index -1 adds; returns an error text, or empty when saved.
     Q_INVOKABLE QString saveServiceItem(int index, const QVariantMap &item);
     Q_INVOKABLE void removeServiceItem(int index);
+    // Closes the start page's service card: the reminders it shows now stay
+    // off it, and out of the daily notification, until one changes state
+    // (soon to due, or a new one); the Service page still lists them all.
+    Q_INVOKABLE void dismissServiceAttention();
     QString reportStatus() const { return m_reportStatus; }
 
     // Custom sensors (setting `custom/sensors`): [{name, unit, header,

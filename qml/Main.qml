@@ -135,7 +135,7 @@ ApplicationWindow {
         }
     }
 
-    // Alerts while driving, over every page; tap to dismiss.
+    // Alerts while driving, over every page; ✕ or a tap closes it.
     Pane {
         id: alertBanner
 
@@ -166,13 +166,24 @@ ApplicationWindow {
         ColumnLayout {
             anchors.fill: parent
             spacing: 4
-            Label {
+            RowLayout {
                 Layout.fillWidth: true
-                wrapMode: Text.Wrap
-                font.weight: Font.Medium
-                font.pixelSize: 17
-                color: Theme.dangerTitle
-                text: alertBanner.title
+                Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    font.weight: Font.Medium
+                    font.pixelSize: 17
+                    color: Theme.dangerTitle
+                    text: alertBanner.title
+                }
+                ToolButton {
+                    Layout.topMargin: -8
+                    Layout.bottomMargin: -8
+                    text: "✕"
+                    Material.foreground: Theme.dangerTitle
+                    Accessible.name: qsTr("Close")
+                    onClicked: alertBanner.visible = false
+                }
             }
             Label {
                 Layout.fillWidth: true

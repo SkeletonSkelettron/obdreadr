@@ -339,6 +339,10 @@ Things worth knowing before changing them:
   `pollCheckEngine` refreshes the list every minute and its first poll
   calls `notifyServiceDue` (once a day, `service/notifiedOn`).
   ServicePage is reached from Settings and from the start page's card.
+  The card's ✕ (`dismissServiceAttention`) stores the "name|state" of
+  every due or soon item in `service/dismissed`; `serviceAttention` and
+  `notifyServiceDue` skip those, so an item comes back only when its state
+  changes. Main.qml's alert banner closes with its ✕ or a tap.
 - **GPS in recordings** (`gpsLogging`, setting `record/gps`, default on;
   Qt Positioning, `OBD_HAVE_POSITIONING`, required on Android). Decided at
   each connection: `finishDiscovery` adds a "GPS speed" entry (pid
@@ -386,7 +390,7 @@ Things worth knowing before changing them:
   `fuel/trip/*`, `fuel/history`, `fuel/drive/*`, `fuel/drives`,
   `battery/history`, `dtc/history`, `service/items`, `service/odometer`,
   `service/odometerAt`, `service/odometerAppKm`, `service/odometerSource`,
-  `service/notifiedOn`.
+  `service/notifiedOn`, `service/dismissed`.
 
 ## Build and test
 

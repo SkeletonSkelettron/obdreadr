@@ -2960,15 +2960,47 @@ QVariantList ObdSession::serviceItems() const
     return list;
 }
 
+namespace {
+
+// A reminder closed on the start page stays closed while it keeps this key.
+QString attentionKey(const QVariantMap &item)
+{
+    return item.value(QStringLiteral("name")).toString() + QLatin1Char('|')
+           + item.value(QStringLiteral("state")).toString();
+}
+
+QStringList dismissedService()
+{
+    return QSettings().value(QStringLiteral("service/dismissed")).toStringList();
+}
+
+} // namespace
+
 QVariantList ObdSession::serviceAttention() const
 {
+    const QStringList dismissed = dismissedService();
     QVariantList list;
     for (const QVariant &v : serviceItems()) {
-        const QString state = v.toMap().value(QStringLiteral("state")).toString();
-        if (state == QLatin1String("due") || state == QLatin1String("soon"))
+        const QVariantMap m = v.toMap();
+        const QString state = m.value(QStringLiteral("state")).toString();
+        if ((state == QLatin1String("due") || state == QLatin1String("soon")) && !dismissed.contains(attentionKey(m)))
             list << v;
     }
     return list;
+}
+
+void ObdSession::dismissServiceAttention()
+{
+    // Only the keys of what is due or soon now, so the old ones go.
+    QStringList keys;
+    for (const QVariant &v : serviceItems()) {
+        const QVariantMap m = v.toMap();
+        const QString state = m.value(QStringLiteral("state")).toString();
+        if (state == QLatin1String("due") || state == QLatin1String("soon"))
+            keys << attentionKey(m);
+    }
+    QSettings().setValue(QStringLiteral("service/dismissed"), keys);
+    emit serviceChanged();
 }
 
 void ObdSession::serviceDone(int index)
@@ -3028,10 +3060,11 @@ void ObdSession::notifyServiceDue()
     const QString today = QDate::currentDate().toString(Qt::ISODate);
     if (!m_alertsEnabled || settings.value(QStringLiteral("service/notifiedOn")).toString() == today)
         return;
+    const QStringList dismissed = dismissedService();
     QStringList lines;
     for (const QVariant &v : serviceItems()) {
         const QVariantMap m = v.toMap();
-        if (m.value(QStringLiteral("state")).toString() == QLatin1String("due"))
+        if (m.value(QStringLiteral("state")).toString() == QLatin1String("due") && !dismissed.contains(attentionKey(m)))
             lines << QStringLiteral("%1: %2").arg(m.value(QStringLiteral("name")).toString(), m.value(QStringLiteral("next")).toString());
     }
     if (lines.isEmpty())
