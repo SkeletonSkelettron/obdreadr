@@ -1,5 +1,6 @@
 #include "recordingviewer.h"
 
+#include "derived.h"
 #include "gps.h"
 #include "obd/pids.h"
 #include "recording.h"
@@ -71,6 +72,8 @@ void RecordingViewer::load()
         const QString name = info                ? obd::displayName(*info)
                              : column.pid == -1 ? QCoreApplication::translate("ObdSession", "Battery voltage (adapter)")
                              : column.pid == gps::kSpeedPid ? QCoreApplication::translate("ObdSession", "GPS speed")
+                             : column.pid == derived::kTorquePid ? QCoreApplication::translate("ObdSession", "Engine torque")
+                             : column.pid == derived::kPowerPid ? QCoreApplication::translate("ObdSession", "Engine power")
                                                 : column.name;
         auto *series = new SensorSeries(name, column.unit, info ? info->decimals : (column.pid == -1 ? 2 : 1),
                                         info ? info->min : lo, info ? info->max : hi,

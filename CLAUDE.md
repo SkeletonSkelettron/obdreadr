@@ -138,6 +138,8 @@ QML (qml/): Main → ConnectPage → DashboardPage (5 tabs) → DiagnosticsPage,
 | `src/obdsession.*` | The state machine and everything QML calls |
 | `src/sensormodel.*`, `src/sensorseries.*` | Sensors, their samples and colors |
 | `src/recorder.*` | CSV writer, keeps the newest 50 files in AppDataLocation/recordings; optional position columns |
+| `src/cars.*` | Each car's own settings: the car in use at the usual keys, others under `cars/<VIN>/` |
+| `src/derived.*` | Sensors worked out from others: torque (-7), power (-8), lambda from PIDs 34-3B |
 | `src/gps.*` | GPS column ids (`kSpeedPid` -3, latitude -4, longitude -5, altitude -6) and names, distance and speed between fixes |
 | `src/language.*`, `i18n/` | UI language: translator, Georgian .ts and the filling script |
 | `src/accel.*` | 0–60 and 0–100 km/h timer |
@@ -145,7 +147,7 @@ QML (qml/): Main → ConnectPage → DashboardPage (5 tabs) → DiagnosticsPage,
 | `src/recording.*`, `src/recordingviewer.*` | Reading a recording back: parsing, summary, series for the charts |
 | `src/health.*` | Health checks on live data |
 | `src/battery.*` | Battery test around starting the engine |
-| `src/alerts.*` | Alerts while driving: overheating, charging, check engine light, rpm limit, low fuel |
+| `src/alerts.*` | Alerts while driving: overheating, charging, check engine light, rpm limit, low fuel, catalyst |
 | `src/fuel.*` | Fuel flow from fuel rate, MAF or speed-density; trapezoid integrator |
 | `src/fuelmeter.*` | Fuel tab's data: now, this drive, measurement, total, history; persisted |
 | `src/background.*` | JNI calls into `ObdBackground.java`; no-ops off Android |
@@ -274,7 +276,7 @@ Things worth knowing before changing them:
   `seriesFor(pid)` gives QML a sensor's series; `setFullBrightness` calls
   `ObdBackground.setBrightness`.
 - **Custom sensors.** `custom::load()` (`custom/sensors`) is read in
-  `finishDiscovery`; each valid one becomes an entry with pid -100, -101, ...,
+  `setUpSensors`; each valid one becomes an entry with pid -100, -101, ...,
   `command`, `header` and a formula compiled by `custom::Evaluator`
   (QJSEngine, variables A–H). `pollEntry` sends `ATSH<header>` before it and
   the functional address (`7DF` or `18DB33F1`, from `m_canHeaderChars`)
@@ -330,6 +332,37 @@ Things worth knowing before changing them:
   alert, emits `alertRaised` (Main.qml's banner) and calls
   `background::alert` (Android notification on the high-importance "alerts"
   channel). The monitor is reset only on a connection the user starts.
+  The catalyst (PIDs 3C-3F, one trigger each) alerts after 10 s at
+  950 °C or more and clears under 900 °C; the Jetta of 6 Dec 2026 idled
+  at 400-430 °C.
+- **Several cars** (`src/cars.*`). `finishDiscovery` now sends `0902`
+  first; `useCar` takes the VIN (or "demo" for `SimEcu::vin()`, which is
+  no valid VIN) and, when it is not `cars/current`, saves the fuel meter,
+  runs `cars::swap` (the per-car keys at the usual places move under
+  `cars/<old>/`, the new car's come back) and reloads what the session
+  keeps (`m_service`, `m_batteryHistory`, make/model/year) and
+  `FuelMeter::load()`; then `setUpSensors` (custom sensors, the fuel
+  meter's session) and polling. The first time, the settings so far
+  belong to `car/vin` as it was before this connection (the last car
+  seen). Per car: `car/make|model|year`, `service/*`, `battery/history`,
+  `fuel/type|engineLiters|correction|total|trip|history|drive|drives`,
+  `custom/sensors`, `accel/best100`; `fuel/price`, alerts, views and the
+  adapter stay shared, and `dtc/history` was already keyed by VIN. A car
+  without a VIN stays on the current car's settings. An A6 reading now
+  stores `service/odometerVin`; `forgetForeignOdometer` drops a
+  `service/odometer` from "car" without one when this car has no A6 (on
+  6 Dec 2026 a Jetta's 150652 km became the owner's car's odometer).
+  Settings → Cars lists `knownCars` and `forgetCar` deletes one.
+- **Derived sensors** (`src/derived.*`, `Entry::derived`, never polled):
+  "Engine torque" (-7, Nm: PID 62 % × 63) and "Engine power" (-8, kW,
+  with the latest 0C under 2 s old) when 62 and 63 are supported,
+  computed in `recordValue` on each 62; and for a PID 34-3B (lambda and
+  current) without its 24-2B, an entry under the 24-2B PID filled by
+  `recordLambda` from the same answer, so the fuel meter's cut-off,
+  recordings and the viewer see an ordinary lambda. `pollNext` reads a
+  derived sensor's sources as if they were wanted/shown themselves
+  (`m_shownSources`). `SimEcu::addSupported({0x34, 0x3C, 0x60, 0x62,
+  0x63})` and `setVin` give the tests such a car.
 - **Service reminders.** `service::` (`src/service.*`): items with km and
   month intervals, `due()` (due when either ran out, soon in the last 10 %),
   `odometer()`; the list in `service/items` (JSON; the defaults until the
@@ -346,7 +379,7 @@ Things worth knowing before changing them:
   changes. Main.qml's alert banner closes with its ✕ or a tap.
 - **GPS in recordings** (`gpsLogging`, setting `record/gps`, default on;
   Qt Positioning, `OBD_HAVE_POSITIONING`, required on Android). Decided at
-  each connection: `finishDiscovery` adds a "GPS speed" entry (pid
+  each connection: `setUpSensors` adds a "GPS speed" entry (pid
   `gps::kSpeedPid`, key `GPS`, never polled: `pollNext` skips it) and
   `startRecording` turns on the recorder's position columns (Latitude,
   Longitude, Altitude [m]) after the sensor columns. `startGps` (end of
@@ -391,7 +424,8 @@ Things worth knowing before changing them:
   `fuel/trip/*`, `fuel/history`, `fuel/drive/*`, `fuel/drives`,
   `battery/history`, `dtc/history`, `service/items`, `service/odometer`,
   `service/odometerAt`, `service/odometerAppKm`, `service/odometerSource`,
-  `service/notifiedOn`, `service/dismissed`.
+  `service/notifiedOn`, `service/dismissed`, `service/odometerVin`,
+  `cars/current`, `cars/<VIN>/...` (other cars' per-car keys).
 
 ## Build and test
 

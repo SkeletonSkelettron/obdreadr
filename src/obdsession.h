@@ -125,6 +125,9 @@ class ObdSession : public QObject
     Q_PROPERTY(int carYear READ carYear WRITE setCarYear NOTIFY carChanged)
     // What the last VIN read (kept in car/vin) says: {vin, make, country, year}.
     Q_PROPERTY(QVariantMap vinInfo READ vinInfo NOTIFY carChanged)
+    // The cars this phone has met, each with its own settings (src/cars.*):
+    // [{id (VIN, or "demo"), make, model, year, current}].
+    Q_PROPERTY(QVariantList knownCars READ knownCars NOTIFY carChanged)
     // Read from the car by readCarInfo(): {busy, read, standard, fuelType,
     // ecus, calibrations, cvns, values: [{name, value}]}.
     Q_PROPERTY(QVariantMap carInfo READ carInfo NOTIFY carInfoChanged)
@@ -309,6 +312,9 @@ public:
     // off it, and out of the daily notification, until one changes state
     // (soon to due, or a new one); the Service page still lists them all.
     Q_INVOKABLE void dismissServiceAttention();
+    QVariantList knownCars() const;
+    // Forgets a car that is not the one in use, with everything kept for it.
+    Q_INVOKABLE void forgetCar(const QString &id);
     QString reportStatus() const { return m_reportStatus; }
 
     // Custom sensors (setting `custom/sensors`): [{name, unit, header,
@@ -508,6 +514,15 @@ private:
 
     void withBluetoothPermission(std::function<void()> action);
 
+    // After the VIN: the sensors, then polling.
+    void setUpSensors();
+    // Makes `id`'s settings the ones in use (cars::swap) and reloads what
+    // the session and the fuel meter keep of them; `lastVin` is the VIN
+    // seen before this connection, the owner of the settings so far the
+    // first time.
+    void useCar(const QString &id, const QString &lastVin);
+    void forgetForeignOdometer();
+
     // The phone's GPS while polling, when gpsLogging was on at the start of
     // the connection (m_gpsRow >= 0: the GPS speed sensor's row).
     void startGps();
@@ -520,6 +535,14 @@ private:
     QString m_gpsStatus;
     QGeoPositionInfoSource *m_gps = nullptr;
     int m_gpsRow = -1;
+    // Sensors worked out from others (src/derived.*): their rows, the
+    // lambdas by the PID (34-3B) they come with, and the sources of those
+    // on screen, read as often as the derived ones would be.
+    void recordLambda(int pid, const QByteArray &data, double t);
+    int m_torqueRow = -1;
+    int m_powerRow = -1;
+    QHash<int, int> m_lambdaRows;
+    QSet<int> m_shownSources;
     std::optional<gps::Fix> m_lastFix;
     QTimer m_locationTimer; // looks at the phone's Location switch
     gps::LocationWatch m_locationWatch; // reset on a connection the user starts

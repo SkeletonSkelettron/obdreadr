@@ -1,6 +1,7 @@
 #include "recording.h"
 
 #include "drivestyle.h"
+#include "derived.h"
 #include "gps.h"
 
 #include "obd/pids.h"
@@ -117,6 +118,8 @@ std::optional<Data> parse(const QByteArray &csv, QString *error)
         c.pid = obd::pidByName(c.name);
         if (c.pid == -2)
             c.pid = gps::pidByName(c.name);
+        if (c.pid == -2)
+            c.pid = derived::pidByName(c.name);
         data.columns << c;
     }
 

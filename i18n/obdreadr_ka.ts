@@ -83,6 +83,14 @@
         <translation>ავზში %1 % დარჩა.</translation>
     </message>
     <message>
+        <source>Catalytic converter overheating</source>
+        <translation>კატალიზატორი გადახურდა</translation>
+    </message>
+    <message>
+        <source>%1 °C. Usually a misfire or a rich mixture; ease off, and if it comes back, have the engine checked before the converter is ruined.</source>
+        <translation>%1 °C. ჩვეულებრივ, ეს გამოტოვება (misfire) ან მდიდარი ნარევია; შეანელეთ, და თუ განმეორდა, ძრავი შეამოწმებინეთ, სანამ კატალიზატორი გაფუჭდება.</translation>
+    </message>
+    <message>
         <source>Battery not charging</source>
         <translation>აკუმულატორი არ იმუხტება</translation>
     </message>
@@ -1966,6 +1974,14 @@ Switch the engine off and leave the ignition on.</source>
         <translation>აკუმულატორის ძაბვა (ადაპტერი)</translation>
     </message>
     <message>
+        <source>Engine torque</source>
+        <translation>ძრავის მომენტი</translation>
+    </message>
+    <message>
+        <source>Engine power</source>
+        <translation>ძრავის სიმძლავრე</translation>
+    </message>
+    <message>
         <source>Custom sensor %1 skipped: %2</source>
         <translation>საკუთარი სენსორი %1 გამოტოვდა: %2</translation>
     </message>
@@ -1980,6 +1996,14 @@ Switch the engine off and leave the ignition on.</source>
     <message>
         <source>Supported but not charted (status PIDs): %1</source>
         <translation>მხარდაჭერილია, მაგრამ გრაფიკზე არ გამოდის (სტატუსის PID-ები): %1</translation>
+    </message>
+    <message>
+        <source>Another car (%1): its own service reminders, fuel figures and battery tests are in use</source>
+        <translation>სხვა მანქანა (%1): მისი სერვისის შეხსენებები, საწვავის მონაცემები და აკუმულატორის ტესტები გამოიყენება</translation>
+    </message>
+    <message>
+        <source>The odometer saved for the service reminders was another car&apos;s; type this car&apos;s in Service reminders</source>
+        <translation>სერვისის შეხსენებებისთვის შენახული გარბენი სხვა მანქანის იყო; ამ მანქანის გარბენი სერვისის შეხსენებებში ჩაწერეთ</translation>
     </message>
     <message numerus="yes">
         <source>%n sensor(s) found</source>
@@ -3418,6 +3442,26 @@ Switch the engine off and leave the ignition on.</source>
         <translation>მანქანის Bluetooth-ის არჩევა…</translation>
     </message>
     <message>
+        <source>Cars</source>
+        <translation>მანქანები</translation>
+    </message>
+    <message>
+        <source>Each car keeps its own service reminders, fuel figures, battery tests, make and custom sensors; the car&apos;s VIN tells them apart when it connects.</source>
+        <translation>თითოეულ მანქანას თავისი სერვისის შეხსენებები, საწვავის მონაცემები, აკუმულატორის ტესტები, მარკა და საკუთარი სენსორები აქვს; დაკავშირებისას მანქანას VIN-ით ცნობს.</translation>
+    </message>
+    <message>
+        <source>Demo car</source>
+        <translation>დემო მანქანა</translation>
+    </message>
+    <message>
+        <source>%1 (in use)</source>
+        <translation>%1 (ახლა გამოიყენება)</translation>
+    </message>
+    <message>
+        <source>Forget</source>
+        <translation>წაშლა</translation>
+    </message>
+    <message>
         <source>Recording</source>
         <translation>ჩაწერა</translation>
     </message>
@@ -3494,6 +3538,14 @@ Switch the engine off and leave the ignition on.</source>
     <message>
         <source>Phone&apos;s language</source>
         <translation>ტელეფონის ენა</translation>
+    </message>
+    <message>
+        <source>Forget this car?</source>
+        <translation>წავშალო ეს მანქანა?</translation>
+    </message>
+    <message>
+        <source>Its service reminders, fuel figures and battery tests are deleted. If it connects again, it starts from nothing.</source>
+        <translation>მისი სერვისის შეხსენებები, საწვავის მონაცემები და აკუმულატორის ტესტები წაიშლება. თუ ისევ დაუკავშირდებით, ყველაფერი თავიდან დაიწყება.</translation>
     </message>
     <message>
         <source>The car&apos;s Bluetooth</source>

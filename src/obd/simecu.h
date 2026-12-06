@@ -22,12 +22,19 @@ public:
     // returns everything the adapter would send, ending with the '>' prompt.
     QByteArray handle(const QByteArray &command, double t);
 
+    // The demo car's VIN, which every SimEcu answers unless told another.
     static QString vin();
+    void setVin(const QString &vin) { m_vin = vin; }
 
     // Off until t seconds (rpm 0, 12.5 V), then the starter turns for 1 s
     // (rpm ~200, 10.2 V) and the engine runs (14.3 V), idling a while before
     // the drive. Without it the engine runs from the start at 14.1 V.
     void setEngineStart(double t) { m_startAt = t; }
+
+    // More PIDs, as some cars have: 34 (wide-range oxygen sensor, lambda
+    // and current), 3C (catalyst temperature), 62 and 63 (actual and
+    // reference torque, with 60 for their support mask).
+    void addSupported(const QList<quint8> &pids);
 
 private:
     enum class Engine { Off, Cranking, Running };
@@ -60,6 +67,7 @@ private:
     QString freezeFrameAnswer(quint8 pid, quint8 frame) const;
 
     QSet<quint8> m_supported;
+    QString m_vin = vin();
     QList<quint16> m_stored = {0x0133, 0x0420};
     QList<quint16> m_pending = {0x0171};
     QList<quint16> m_permanent = {0x0420};

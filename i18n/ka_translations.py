@@ -985,4 +985,21 @@ T = {
     "GPS speed and position are not being recorded. Turn on Location in the phone's quick settings.":
         "GPS-ით სიჩქარე და მდებარეობა არ იწერება. ჩართეთ მდებარეობა ტელეფონის სწრაფ პარამეტრებში.",
     "Location is on again: GPS restarted": "მდებარეობა ისევ ჩაირთო: GPS თავიდან ჩაირთო",
+    "Catalytic converter overheating": "კატალიზატორი გადახურდა",
+    "%1 °C. Usually a misfire or a rich mixture; ease off, and if it comes back, have the engine checked before the converter is ruined.":
+        "%1 °C. ჩვეულებრივ, ეს გამოტოვება (misfire) ან მდიდარი ნარევია; შეანელეთ, და თუ განმეორდა, ძრავი შეამოწმებინეთ, სანამ კატალიზატორი გაფუჭდება.",
+    "Engine torque": "ძრავის მომენტი",
+    "Engine power": "ძრავის სიმძლავრე",
+    "Another car (%1): its own service reminders, fuel figures and battery tests are in use":
+        "სხვა მანქანა (%1): მისი სერვისის შეხსენებები, საწვავის მონაცემები და აკუმულატორის ტესტები გამოიყენება",
+    "The odometer saved for the service reminders was another car's; type this car's in Service reminders":
+        "სერვისის შეხსენებებისთვის შენახული გარბენი სხვა მანქანის იყო; ამ მანქანის გარბენი სერვისის შეხსენებებში ჩაწერეთ",
+    "Cars": "მანქანები",
+    "Each car keeps its own service reminders, fuel figures, battery tests, make and custom sensors; the car's VIN tells them apart when it connects.":
+        "თითოეულ მანქანას თავისი სერვისის შეხსენებები, საწვავის მონაცემები, აკუმულატორის ტესტები, მარკა და საკუთარი სენსორები აქვს; დაკავშირებისას მანქანას VIN-ით ცნობს.",
+    "%1 (in use)": "%1 (ახლა გამოიყენება)",
+    "Forget": "წაშლა",
+    "Forget this car?": "წავშალო ეს მანქანა?",
+    "Its service reminders, fuel figures and battery tests are deleted. If it connects again, it starts from nothing.":
+        "მისი სერვისის შეხსენებები, საწვავის მონაცემები და აკუმულატორის ტესტები წაიშლება. თუ ისევ დაუკავშირდებით, ყველაფერი თავიდან დაიწყება.",
 }

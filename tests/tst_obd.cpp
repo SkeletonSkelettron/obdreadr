@@ -1,6 +1,8 @@
 #include "accel.h"
 #include "alerts.h"
 #include "battery.h"
+#include "cars.h"
+#include "derived.h"
 #include "dtchistory.h"
 #include "report.h"
 #include "service.h"
@@ -449,6 +451,63 @@ private slots:
         QCOMPARE(offAtStart.report(false), A::None);
         offAtStart.reset(); // a connection the user starts
         QCOMPARE(offAtStart.report(false), A::Warn);
+    }
+
+    void keepsCarsApart()
+    {
+        // 6 Dec 2026: a Jetta's odometer (150652 km) became the owner's
+        // car's for the service reminders. Each car keeps its own now.
+        QSettings s(m_settingsDir.filePath(QStringLiteral("cars.ini")), QSettings::IniFormat);
+        s.clear();
+        const QString mine = QStringLiteral("WAUZZZ8V0JA000001");
+        const QString jetta = QStringLiteral("3VWZZZ16ZFM000002");
+        s.setValue(QStringLiteral("cars/current"), mine);
+        s.setValue(QStringLiteral("service/odometer"), 98000.0);
+        s.setValue(QStringLiteral("service/items"), QStringLiteral("[mine]"));
+        s.setValue(QStringLiteral("fuel/total/km"), 1234.5);
+        s.setValue(QStringLiteral("fuel/drives"), QVariantList{1, 2});
+        s.setValue(QStringLiteral("fuel/drive/started"), QStringLiteral("x"));
+        s.setValue(QStringLiteral("fuel/price"), 3.1); // the same for every car
+        s.setValue(QStringLiteral("car/make"), QStringLiteral("Audi"));
+        s.setValue(QStringLiteral("car/vin"), mine);   // not a car's own: the last seen
+
+        QVERIFY(cars::isPerCar(QStringLiteral("fuel/drive/started")));
+        QVERIFY(cars::isPerCar(QStringLiteral("fuel/drives")));
+        QVERIFY(cars::isPerCar(QStringLiteral("service/notifiedOn")));
+        QVERIFY(!cars::isPerCar(QStringLiteral("fuel/price")));
+        QVERIFY(!cars::isPerCar(QStringLiteral("cars/current")));
+
+        cars::swap(s, mine, jetta); // a car not seen before: nothing of its own
+        QCOMPARE(cars::current(s), jetta);
+        QVERIFY(!s.contains(QStringLiteral("service/odometer")));
+        QVERIFY(!s.contains(QStringLiteral("fuel/total/km")));
+        QVERIFY(!s.contains(QStringLiteral("car/make")));
+        QCOMPARE(s.value(QStringLiteral("fuel/price")).toDouble(), 3.1);
+        QCOMPARE(s.value(QStringLiteral("car/vin")).toString(), mine);
+        s.setValue(QStringLiteral("service/odometer"), 150652.4);
+        s.setValue(QStringLiteral("car/make"), QStringLiteral("Volkswagen"));
+
+        const QVariantList known = cars::list(s);
+        QCOMPARE(known.size(), 2);
+        QCOMPARE(known[0].toMap().value(QStringLiteral("id")).toString(), jetta);
+        QVERIFY(known[0].toMap().value(QStringLiteral("current")).toBool());
+        QCOMPARE(known[1].toMap().value(QStringLiteral("make")).toString(), QStringLiteral("Audi"));
+
+        cars::swap(s, jetta, mine); // back: everything as it was
+        QCOMPARE(s.value(QStringLiteral("service/odometer")).toDouble(), 98000.0);
+        QCOMPARE(s.value(QStringLiteral("service/items")).toString(), QStringLiteral("[mine]"));
+        QCOMPARE(s.value(QStringLiteral("fuel/total/km")).toDouble(), 1234.5);
+        QCOMPARE(s.value(QStringLiteral("fuel/drives")).toList().size(), 2);
+        QCOMPARE(s.value(QStringLiteral("fuel/drive/started")).toString(), QStringLiteral("x"));
+        QCOMPARE(s.value(QStringLiteral("car/make")).toString(), QStringLiteral("Audi"));
+        QVERIFY(!s.contains(QStringLiteral("cars/") + mine + QStringLiteral("/service/odometer")));
+        QCOMPARE(s.value(QStringLiteral("cars/") + jetta + QStringLiteral("/service/odometer")).toDouble(), 150652.4);
+
+        cars::forget(s, mine); // the one in use stays
+        QCOMPARE(cars::list(s).size(), 2);
+        cars::forget(s, jetta);
+        QCOMPARE(cars::list(s).size(), 1);
+        QVERIFY(!s.contains(QStringLiteral("cars/") + jetta + QStringLiteral("/service/odometer")));
     }
 
     void recordsGpsPosition()
@@ -1293,6 +1352,63 @@ private slots:
         QVERIFY(monitor.addReading(0x05, 4, 102).isEmpty()); // cleared
         QVERIFY(monitor.addReading(0x05, 5, 109).isEmpty()); // within the cooldown
         QCOMPARE(monitor.addReading(0x05, 400, 109).size(), 1);
+    }
+
+    void alertsOnHotCatalyst()
+    {
+        // The Jetta of 6 Dec 2026 idled at 400-430 °C; past 950 °C for 10 s
+        // the converter is being damaged.
+        alerts::Monitor monitor;
+        QVERIFY(monitor.addReading(0x3C, 0, 430).isEmpty());
+        QVERIFY(monitor.addReading(0x3C, 2, 960).isEmpty());
+        QVERIFY(monitor.addReading(0x3C, 8, 970).isEmpty());  // not 10 s yet
+        QVERIFY(monitor.addReading(0x3C, 9, 940).isEmpty());  // a dip starts it over
+        QVERIFY(monitor.addReading(0x3C, 10, 960).isEmpty());
+        const QList<alerts::Alert> hot = monitor.addReading(0x3C, 20, 975);
+        QCOMPARE(hot.size(), 1);
+        QCOMPARE(hot[0].key, QStringLiteral("catalyst"));
+        QVERIFY(hot[0].text.contains(QLatin1String("975")));
+        QVERIFY(monitor.addReading(0x3C, 40, 990).isEmpty()); // the same episode
+        QVERIFY(monitor.addReading(0x3E, 41, 700).isEmpty()); // another sensor of its own
+        QVERIFY(monitor.addReading(0x3C, 50, 880).isEmpty()); // cleared
+        QVERIFY(monitor.addReading(0x3C, 60, 960).isEmpty());
+        QVERIFY(monitor.addReading(0x3C, 75, 960).isEmpty()); // within the cooldown
+        QCOMPARE(monitor.addReading(0x3C, 400, 960).size(), 1); // hot since 60 s, cooldown over
+    }
+
+    void worksOutTorquePowerAndLambda()
+    {
+        QCOMPARE(derived::torqueNm(40, 250), 100.0);
+        QCOMPARE(derived::torqueNm(-5, 280), 0.0); // engine braking
+        QVERIFY(qAbs(derived::powerKw(100, 3000) - 31.42) < 0.01);
+        QCOMPARE(derived::powerKw(200, 0), 0.0);
+        QCOMPARE(derived::lambdaPidFor(0x34), 0x24);
+        QCOMPARE(derived::lambdaPidFor(0x3B), 0x2B);
+        QCOMPARE(derived::lambdaPidFor(0x24), -1);
+        QCOMPARE(derived::pidByName(QStringLiteral("Engine power")), derived::kPowerPid);
+        QCOMPARE(derived::pidByName(QStringLiteral("Engine speed")), -2);
+
+        // A car like the Jetta: lambda only with a current (34), torque.
+        SimEcu ecu;
+        ecu.addSupported({0x34, 0x3C, 0x60, 0x62, 0x63});
+        const auto mask40 = elm::supportedMask(ask(ecu, QStringLiteral("0140")), 0x40);
+        QVERIFY(mask40 && (*mask40 & 1u)); // 60 supported: the next mask exists
+        const auto mask60 = elm::supportedMask(ask(ecu, QStringLiteral("0160")), 0x60);
+        QVERIFY(mask60);
+        const QList<quint8> torquePids = obd::pidsFromMask(*mask60, 0x60);
+        QVERIFY(torquePids.contains(0x62) && torquePids.contains(0x63));
+
+        const auto o2 = elm::mode01Payload(ask(ecu, QStringLiteral("0134")), 0x34);
+        QVERIFY(o2);
+        QVERIFY(qAbs(*obd::decode(0x24, *o2) - 1.0) < 0.001); // the lambda, as PID 24 has it
+        QVERIFY(qAbs(*obd::decode(0x34, *o2) - 0.25) < 0.001); // the current
+        const auto reference = elm::mode01Payload(ask(ecu, QStringLiteral("0163")), 0x63);
+        QVERIFY(reference);
+        QCOMPARE(*obd::decode(0x63, *reference), 250.0);
+        const auto actual = elm::mode01Payload(ask(ecu, QStringLiteral("0162")), 0x62);
+        QVERIFY(actual && *obd::decode(0x62, *actual) > 0);
+        const auto catalyst = elm::mode01Payload(ask(ecu, QStringLiteral("013C")), 0x3C);
+        QVERIFY(catalyst && *obd::decode(0x3C, *catalyst) > 400);
     }
 
     void measuresEveryStart()

@@ -75,6 +75,21 @@ FuelMeter::FuelMeter(const QElapsedTimer *clock, QObject *parent)
     : QObject(parent)
     , m_clock(clock)
 {
+    m_notifyTimer.setSingleShot(true);
+    m_notifyTimer.setInterval(400);
+    connect(&m_notifyTimer, &QTimer::timeout, this, &FuelMeter::changed);
+    m_saveTimer.setSingleShot(true);
+    m_saveTimer.setInterval(15000);
+    connect(&m_saveTimer, &QTimer::timeout, this, &FuelMeter::save);
+    m_tickTimer.setInterval(1000);
+    connect(&m_tickTimer, &QTimer::timeout, this, &FuelMeter::changed);
+    load();
+}
+
+void FuelMeter::load()
+{
+    m_saveTimer.stop();
+    m_dirty = false;
     QSettings s;
     m_kind = fuel::Kind(std::clamp(s.value(QStringLiteral("fuel/type"), 0).toInt(), 0, 2));
     m_engineLiters = std::clamp(s.value(QStringLiteral("fuel/engineLiters"), 1.6).toDouble(), 0.5, 10.0);
@@ -92,23 +107,17 @@ FuelMeter::FuelMeter(const QElapsedTimer *clock, QObject *parent)
     m_history = s.value(QStringLiteral("fuel/history")).toList();
     m_price = std::clamp(s.value(QStringLiteral("fuel/price"), 0.0).toDouble(), 0.0, 100.0);
     m_drives = s.value(QStringLiteral("fuel/drives")).toList();
-    // A drive still open was cut short by the app being stopped: finish it.
     m_drive = loadTotals(s, QStringLiteral("fuel/drive"));
     m_style.setResult(drivestyle::fromMap(s.value(QStringLiteral("fuel/drive/style")).toMap()));
     m_driveStart = s.value(QStringLiteral("fuel/drive/started")).toDateTime();
     m_driveLast = s.value(QStringLiteral("fuel/drive/last")).toDateTime();
 
-    m_notifyTimer.setSingleShot(true);
-    m_notifyTimer.setInterval(400);
-    connect(&m_notifyTimer, &QTimer::timeout, this, &FuelMeter::changed);
-    m_saveTimer.setSingleShot(true);
-    m_saveTimer.setInterval(15000);
-    connect(&m_saveTimer, &QTimer::timeout, this, &FuelMeter::save);
-    m_tickTimer.setInterval(1000);
-    connect(&m_tickTimer, &QTimer::timeout, this, &FuelMeter::changed);
-
     // A drive still open was cut short by the app being stopped: finish it.
     finishDriveAt(QDateTime::currentDateTime());
+    if (m_connected)
+        chooseMethod();
+    emit settingsChanged();
+    emit changed();
 }
 
 FuelMeter::~FuelMeter()

@@ -113,14 +113,24 @@ car through an ELM327 OBD-II adapter and draws it as scrolling charts.
   `A-40` or `(A*256+B)/4`. They are charted, recorded and shown like the
   others (Settings → Custom sensors).
 - **Alerts while driving**: an overheating engine (108 °C), a battery that
-  stops charging or overcharges, the check engine light coming on, low fuel
-  and an optional engine speed limit. They show over the app and, on Android,
+  stops charging or overcharges, the check engine light coming on, low fuel,
+  an overheating catalytic converter (over 950 °C for 10 s, on cars that
+  report its temperature) and an optional engine speed limit. They show over the app and, on Android,
   as a notification that sounds even with the screen off.
 - **Connects by itself.** When the app starts it connects to the adapter
   used last, and the screen stays on while connected (both switchable in
   Settings). Android does not let an app open itself, so
   instead pick the car's own Bluetooth (the stereo): when it connects, a
   notification "Car connected – tap to start reading" opens the app.
+- **Several cars.** Each car keeps its own service reminders and odometer,
+  fuel figures and drives, battery tests, make and model, custom sensors
+  and best 0–100 time; the VIN tells them apart when a car connects, so
+  trying the app in a friend's car leaves your own car's figures alone
+  (Settings → Cars lists them and forgets one).
+- **Engine torque and power** (Nm, kW) on cars that report the actual and
+  reference torque (PIDs 62 and 63), and the oxygen sensors' lambda on
+  cars whose wide-range sensors report it with a current (PIDs 34-3B),
+  which the fuel estimate also uses.
 - **English or Georgian** (Settings → Language; the phone's language by default).
 - **Palenight-inspired dark theme** with a lavender accent and coordinated
   colours for charts, diagnostics and alerts.
@@ -209,6 +219,8 @@ your own, add the repository secrets `ANDROID_KEYSTORE_BASE64`,
 | `src/obd/monitors.*` | Readiness monitors and mode 06 test results |
 | `src/health.*` | Health checks on the live sensor data |
 | `src/fuel.*`, `src/fuelmeter.*` | Fuel consumption: estimates, integration, measurement, totals |
+| `src/cars.*` | Each car's own settings, kept apart by VIN |
+| `src/derived.*` | Sensors worked out from others: torque, power, lambda from PIDs 34-3B |
 | `src/background.*`, `android/` | The Android foreground service (Java) and the manifest that declares it |
 | `src/obd/simecu.*` | The simulated adapter and car used by the demo and the tests |
 | `src/transport/*` | Byte pipes to the adapter: Bluetooth, BLE, TCP, simulator |

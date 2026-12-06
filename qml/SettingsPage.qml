@@ -145,6 +145,57 @@ Page {
                 }
             }
 
+            // Cars -----------------------------------------------------------
+            Section {
+                visible: ObdSession.knownCars.length > 0
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    spacing: 0
+
+                    Title {
+                        text: qsTr("Cars")
+                    }
+                    Hint {
+                        text: qsTr("Each car keeps its own service reminders, fuel figures, battery tests, make and custom sensors; the car's VIN tells them apart when it connects.")
+                    }
+                    Repeater {
+                        model: ObdSession.knownCars
+
+                        delegate: RowLayout {
+                            id: carRow
+
+                            required property var modelData
+
+                            Layout.fillWidth: true
+                            Label {
+                                Layout.fillWidth: true
+                                wrapMode: Text.Wrap
+                                color: carRow.modelData.current ? Theme.accent : Theme.text
+                                text: {
+                                    const car = carRow.modelData
+                                    if (car.id === "demo")
+                                        return qsTr("Demo car")
+                                    const name = [car.make, car.model, car.year > 0 ? car.year : ""]
+                                                 .filter(part => part !== "").join(" ")
+                                    const label = name !== "" ? name + "  ·  " + car.id : car.id
+                                    return car.current ? qsTr("%1 (in use)").arg(label) : label
+                                }
+                            }
+                            ToolButton {
+                                visible: !carRow.modelData.current
+                                text: "✕"
+                                Accessible.name: qsTr("Forget")
+                                onClicked: {
+                                    forgetDialog.carId = carRow.modelData.id
+                                    forgetDialog.open()
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             // Recording ------------------------------------------------------
             Section {
                 ColumnLayout {
@@ -280,6 +331,28 @@ Page {
                     }
                 }
             }
+        }
+    }
+
+    Dialog {
+        id: forgetDialog
+
+        property string carId
+
+        Material.background: Theme.card
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 32, 420) // the overlay
+        modal: true
+        title: qsTr("Forget this car?")
+        footer: ConfirmButtons {
+            acceptText: qsTr("Forget")
+        }
+        onAccepted: ObdSession.forgetCar(forgetDialog.carId)
+
+        contentItem: Label {
+            wrapMode: Text.Wrap
+            text: qsTr("Its service reminders, fuel figures and battery tests are deleted. If it connects again, it starts from nothing.")
         }
     }
 

@@ -45,6 +45,8 @@ qt_add_executable(obdreadr
     src/service.h src/service.cpp
     src/drivestyle.h src/drivestyle.cpp
     src/gps.h src/gps.cpp
+    src/cars.h src/cars.cpp
+    src/derived.h src/derived.cpp
     src/recording.h src/recording.cpp
     src/customsensors.h src/customsensors.cpp
     src/accel.h src/accel.cpp
@@ -177,6 +179,8 @@ if(NOT ANDROID)
             src/service.cpp
             src/drivestyle.cpp
             src/gps.cpp
+            src/cars.cpp
+            src/derived.cpp
             src/recording.cpp
             src/customsensors.cpp
             src/accel.cpp

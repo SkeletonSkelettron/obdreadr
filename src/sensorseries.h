@@ -42,6 +42,8 @@ public:
     QColor color() const { return m_color; }
     bool hasValue() const { return !m_samples.empty(); }
     double value() const { return m_samples.empty() ? 0.0 : m_samples.back().v; }
+    // The latest sample's time (seconds, the session's clock); -1 without one.
+    double lastTime() const { return m_samples.empty() ? -1.0 : m_samples.back().t; }
     QString valueText() const;
     int decimals() const { return m_decimals; }
 

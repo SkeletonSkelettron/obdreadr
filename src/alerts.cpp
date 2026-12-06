@@ -17,6 +17,7 @@ QString num(double v, int decimals)
 constexpr int kCoolantPid = 0x05;
 constexpr int kRpmPid = 0x0C;
 constexpr int kFuelLevelPid = 0x2F;
+constexpr int kCatalystFirstPid = 0x3C; // to 3F
 constexpr int kModuleVoltagePid = 0x42;
 constexpr int kAdapterVoltage = -1;
 
@@ -84,6 +85,25 @@ QList<Alert> Monitor::addReading(int pid, double t, double value)
         if (!m_fuelFired && t - m_fuelFirst >= kFuelSeconds && level < kFuelLow) {
             m_fuelFired = true;
             out << Alert{QStringLiteral("fuel"), QCoreApplication::translate("Alerts", "Low fuel"), QCoreApplication::translate("Alerts", "%1 % left in the tank.").arg(num(level, 0))};
+        }
+        break;
+    }
+    case kCatalystFirstPid:
+    case kCatalystFirstPid + 1:
+    case kCatalystFirstPid + 2:
+    case kCatalystFirstPid + 3: {
+        Trigger &trigger = m_catalyst[pid - kCatalystFirstPid];
+        if (value >= kCatalystHot) {
+            if (trigger.since < 0)
+                trigger.since = t;
+            if (t - trigger.since >= kCatalystSeconds && fire(trigger, t, kCooldown))
+                out << Alert{QStringLiteral("catalyst"), QCoreApplication::translate("Alerts", "Catalytic converter overheating"),
+                             QCoreApplication::translate("Alerts", "%1 °C. Usually a misfire or a rich mixture; ease off, and if it comes back, have the engine checked before the converter is ruined.")
+                                 .arg(num(value, 0))};
+        } else {
+            trigger.since = -1;
+            if (value < kCatalystClear)
+                trigger.active = false;
         }
         break;
     }

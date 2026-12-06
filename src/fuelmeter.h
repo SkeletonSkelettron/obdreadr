@@ -99,6 +99,9 @@ public:
     // A few short lines for the background notification.
     QStringList summary() const;
     void save();
+    // Reads everything from the settings again (another car's, after
+    // cars::swap); save() first so nothing of the last one is lost.
+    void load();
 
     Q_INVOKABLE void startTrip();
     Q_INVOKABLE void stopTrip();

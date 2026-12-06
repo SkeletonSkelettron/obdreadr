@@ -18,7 +18,7 @@
 namespace alerts {
 
 struct Alert {
-    QString key;   // "coolant", "charging", "battery", "overcharging", "mil", "rpm", "fuel", "gps"
+    QString key;   // "coolant", "charging", "battery", "overcharging", "mil", "rpm", "fuel", "gps", "catalyst"
     QString title;
     QString text;
 };
@@ -53,6 +53,11 @@ public:
     static constexpr double kOverchargeHigh = 15.3;
     static constexpr double kOverchargeClear = 15.0;
     static constexpr double kOverchargeSeconds = 10;
+    // The catalytic converter (PIDs 3C-3F): above this for a while it is
+    // being damaged, mostly by a misfire or a rich mixture burning in it.
+    static constexpr double kCatalystHot = 950;
+    static constexpr double kCatalystClear = 900;
+    static constexpr double kCatalystSeconds = 10;
     static constexpr double kFuelLow = 10;
     static constexpr double kFuelSeconds = 60; // averaged over this long
     static constexpr double kCooldown = 300;
@@ -80,6 +85,7 @@ private:
     Trigger m_drained;
     Trigger m_overcharging;
     Trigger m_rpmTrigger;
+    Trigger m_catalyst[4]; // bank 1 and 2, sensors 1 and 2
     bool m_fuelFired = false;
     double m_fuelFirst = -1;                  // the first fuel reading
     QList<std::pair<double, double>> m_fuel;  // (t, level) of the last kFuelSeconds

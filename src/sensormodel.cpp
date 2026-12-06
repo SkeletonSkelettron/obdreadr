@@ -1,5 +1,6 @@
 #include "sensormodel.h"
 
+#include "derived.h"
 #include "gps.h"
 #include "sensorseries.h"
 
@@ -26,6 +27,12 @@ QVariant SensorModel::data(const QModelIndex &index, int role) const
             return e.header.isEmpty() ? e.command : QStringLiteral("%1 · %2").arg(e.header, e.command);
         if (e.pid == gps::kSpeedPid)
             return QStringLiteral("GPS");
+        if (e.pid == derived::kTorquePid)
+            return QStringLiteral("01 62 × 63");
+        if (e.pid == derived::kPowerPid)
+            return QStringLiteral("01 62 × 63 × 0C");
+        if (e.derived) // a lambda read with PID 34-3B
+            return QStringLiteral("01 %1").arg(e.pid + 0x10, 2, 16, QLatin1Char('0')).toUpper();
         return e.pid < 0 ? QStringLiteral("AT RV")
                          : QStringLiteral("01 %1").arg(e.pid, 2, 16, QLatin1Char('0')).toUpper();
     case ActiveRole:

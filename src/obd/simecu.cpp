@@ -45,6 +45,12 @@ SimEcu::SimEcu()
                    0x42, 0x46, 0x49, 0x5C, 0x5E};
 }
 
+void SimEcu::addSupported(const QList<quint8> &pids)
+{
+    for (quint8 pid : pids)
+        m_supported.insert(pid);
+}
+
 QString SimEcu::vin()
 {
     return QStringLiteral("OBDREADRSIM000001");
@@ -200,7 +206,7 @@ QString SimEcu::obdCommand(const QString &request, double t)
         return prefix + freezeFrameAnswer(pid, cmd.size() >= 6 ? quint8(cmd.mid(4, 2).toInt(nullptr, 16)) : 0);
 
     if (mode == 0x09 && pid == 0x02)
-        return prefix + canAnswer(bytes({0x49, 0x02, 0x01}) + vin().toLatin1());
+        return prefix + canAnswer(bytes({0x49, 0x02, 0x01}) + m_vin.toLatin1());
     // Calibration IDs (16 bytes), their verification numbers and ECU
     // names (20 bytes): the engine has two calibrations, the gearbox one.
     if (mode == 0x09 && pid == 0x04) {
@@ -457,6 +463,11 @@ std::optional<QByteArray> SimEcu::pidData(quint8 pid, double absolute) const
     case 0x1F: return u16(t);
     case 0x21: return u16(0);
     case 0x2F: return bytes({u8((63 - t * 0.01) * 255 / 100)});
+    // Lambda 1 (2 bytes, 1/32768) and a pump current of 0.25 mA (+128).
+    case 0x34: return u16(1.0 * 32768) + bytes({128, 64});
+    case 0x3C: return u16(((on ? 420 + load * 3 : 150) + 40) * 10);
+    case 0x62: return bytes({u8((on ? load * 0.8 : 0) + 125)});
+    case 0x63: return u16(250);
     case 0x33: return bytes({101});
     case 0x42: return u16((batteryVolts(absolute) + 0.1 * std::sin(t)) * 1000);
     case 0x46: return bytes({u8(18 + 40)});

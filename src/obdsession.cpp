@@ -1,6 +1,8 @@
 #include "obdsession.h"
 
 #include "background.h"
+#include "cars.h"
+#include "derived.h"
 #include "report.h"
 #include "obd/elmparser.h"
 #include "health.h"
@@ -8,6 +10,7 @@
 #include "obd/dtc.h"
 #include "obd/monitors.h"
 #include "obd/pids.h"
+#include "obd/simecu.h"
 #include "obd/vin.h"
 #include "sensorseries.h"
 #include "transport/simtransport.h"
@@ -1301,6 +1304,31 @@ void ObdSession::addSupported(quint8 basePid, quint32 mask)
 
 void ObdSession::finishDiscovery()
 {
+    // The VIN first: it says which car this is, and so whose settings (its
+    // custom sensors, fuel figures, service reminders) the rest uses.
+    const quint64 generation = m_generation;
+    m_elm.send(QStringLiteral("0902"), [this, generation](const Elm327::Reply &reply) {
+        if (!isCurrent(generation))
+            return;
+        m_vin = elm::parseVin(reply.lines);
+        const QString lastVin = QSettings().value(QStringLiteral("car/vin")).toString();
+        if (!m_vin.isEmpty()) {
+            appendLog(QStringLiteral("VIN: ") + m_vin);
+            emit infoChanged();
+            if (vin::isValid(m_vin))
+                QSettings().setValue(QStringLiteral("car/vin"), m_vin);
+            emit carChanged();
+        }
+        const QString car = vin::isValid(m_vin) ? m_vin : m_vin == SimEcu::vin() ? QStringLiteral("demo") : QString();
+        if (!car.isEmpty())
+            useCar(car, lastVin);
+        setUpSensors();
+        startPolling();
+    }, 5000);
+}
+
+void ObdSession::setUpSensors()
+{
     QList<quint8> pids(m_supported.begin(), m_supported.end());
     std::sort(pids.begin(), pids.end());
 
@@ -1334,6 +1362,41 @@ void ObdSession::finishDiscovery()
                                     info->min, info->max, nextColor(), &m_clock, this);
         entries.push_back(e);
         charted << obd::hex2(pid);
+    }
+
+    // Worked out from other sensors: lambda from a current-type oxygen
+    // sensor (34-3B) when the car has no voltage-type one (24-2B) for it,
+    // and the engine's torque and power.
+    for (quint8 pid : std::as_const(pids)) {
+        const int lambdaPid = derived::lambdaPidFor(pid);
+        if (lambdaPid < 0 || m_supported.contains(quint8(lambdaPid)))
+            continue;
+        const obd::PidInfo *info = obd::findPid(quint8(lambdaPid));
+        SensorModel::Entry e;
+        e.key = modeKey(quint8(lambdaPid));
+        e.pid = lambdaPid;
+        e.derived = true;
+        e.series = new SensorSeries(obd::displayName(*info), QString::fromUtf8(info->unit), info->decimals,
+                                    info->min, info->max, nextColor(), &m_clock, this);
+        entries.push_back(e);
+    }
+    if (m_supported.contains(0x62) && m_supported.contains(0x63)) {
+        SensorModel::Entry torque;
+        torque.key = QStringLiteral("torque");
+        torque.pid = derived::kTorquePid;
+        torque.derived = true;
+        torque.favorite = true;
+        torque.series = new SensorSeries(tr("Engine torque"), QStringLiteral("Nm"), 0, 0, 400, nextColor(), &m_clock, this);
+        entries.push_back(torque);
+        if (m_supported.contains(0x0C)) {
+            SensorModel::Entry power;
+            power.key = QStringLiteral("power");
+            power.pid = derived::kPowerPid;
+            power.derived = true;
+            power.favorite = true;
+            power.series = new SensorSeries(tr("Engine power"), QStringLiteral("kW"), 0, 0, 200, nextColor(), &m_clock, this);
+            entries.push_back(power);
+        }
     }
 
     // The user's own sensors, after the standard ones.
@@ -1398,26 +1461,79 @@ void ObdSession::finishDiscovery()
     for (int row = 0; row < m_sensors->size(); ++row)
         m_seriesByPid.insert(m_sensors->entry(row).pid, m_sensors->entry(row).series);
     m_gpsRow = rowOfPid(gps::kSpeedPid);
+    m_torqueRow = rowOfPid(derived::kTorquePid);
+    m_powerRow = rowOfPid(derived::kPowerPid);
+    m_lambdaRows.clear();
+    for (int row = 0; row < m_sensors->size(); ++row) {
+        const SensorModel::Entry &e = m_sensors->entry(row);
+        if (e.derived && e.pid >= 0)
+            m_lambdaRows.insert(e.pid + 0x10, row);
+    }
     emit sensorCountChanged();
     m_fuel->startSession(availablePids(), std::exchange(m_newDrive, false));
     appendLog(tr("Sensors: %1").arg(charted.join(QLatin1Char(' '))));
     if (!other.isEmpty())
         appendLog(tr("Supported but not charted (status PIDs): %1").arg(other.join(QLatin1Char(' '))));
+    forgetForeignOdometer();
+}
 
-    const quint64 generation = m_generation;
-    m_elm.send(QStringLiteral("0902"), [this, generation](const Elm327::Reply &reply) {
-        if (!isCurrent(generation))
-            return;
-        m_vin = elm::parseVin(reply.lines);
-        if (!m_vin.isEmpty()) {
-            appendLog(QStringLiteral("VIN: ") + m_vin);
-            emit infoChanged();
-            if (vin::isValid(m_vin))
-                QSettings().setValue(QStringLiteral("car/vin"), m_vin);
-            emit carChanged();
-        }
-        startPolling();
-    }, 5000);
+// --- Cars ----------------------------------------------------------------------
+
+void ObdSession::useCar(const QString &id, const QString &lastVin)
+{
+    QSettings settings;
+    QString from = cars::current(settings);
+    if (from.isEmpty()) {
+        // The first car since cars were kept apart: what is there so far
+        // belongs to the last car seen, else to this one.
+        from = vin::isValid(lastVin) ? lastVin : id;
+        settings.setValue(QStringLiteral("cars/current"), from);
+    }
+    if (from == id)
+        return;
+    m_fuel->save();
+    cars::swap(settings, from, id);
+    settings.sync();
+    m_batteryHistory = battery::historyFromJson(settings.value(QStringLiteral("battery/history")).toString());
+    m_service = service::fromJson(settings.value(QStringLiteral("service/items")).toString());
+    m_carMake = settings.value(QStringLiteral("car/make")).toString();
+    m_carModel = settings.value(QStringLiteral("car/model")).toString();
+    m_carYear = settings.value(QStringLiteral("car/year"), 0).toInt();
+    m_fuel->load();
+    appendLog(tr("Another car (%1): its own service reminders, fuel figures and battery tests are in use")
+                  .arg(id == QLatin1String("demo") ? tr("Demo car") : id));
+    emit carChanged();
+    emit serviceChanged();
+    emit batteryHistoryChanged();
+    emit customSensorsChanged();
+    emit accelChanged();
+}
+
+void ObdSession::forgetForeignOdometer()
+{
+    // Before cars were kept apart, any car's odometer (PID A6) became the
+    // reminders' one, so a car without it may have another car's; one read
+    // since then carries the car's VIN.
+    QSettings settings;
+    if (settings.value(QStringLiteral("service/odometerSource")).toString() != QLatin1String("car")
+        || !settings.value(QStringLiteral("service/odometerVin")).toString().isEmpty() || m_supported.contains(0xA6))
+        return;
+    for (const char *key : {"service/odometer", "service/odometerAppKm", "service/odometerAt", "service/odometerSource"})
+        settings.remove(QString::fromLatin1(key));
+    appendLog(tr("The odometer saved for the service reminders was another car's; type this car's in Service reminders"));
+    emit serviceChanged();
+}
+
+QVariantList ObdSession::knownCars() const
+{
+    return cars::list(QSettings());
+}
+
+void ObdSession::forgetCar(const QString &id)
+{
+    QSettings settings;
+    cars::forget(settings, id);
+    emit carChanged();
 }
 
 // --- Polling -----------------------------------------------------------------
@@ -1445,7 +1561,8 @@ int ObdSession::pollIntervalMs(const SensorModel::Entry &e) const
     // Sensors on screen as often as the adapter allows (fast ones) or every
     // second or two; the rest, recorded in the background, less often.
     const obd::Pace pace = e.pid < 0 ? obd::Pace::Medium : obd::pace(quint8(e.pid));
-    const bool shown = e.shown() || m_focusPids.contains(e.pid) || (m_fuel->onScreen() && m_fuelPids.contains(e.pid));
+    const bool shown = e.shown() || m_focusPids.contains(e.pid) || (m_fuel->onScreen() && m_fuelPids.contains(e.pid))
+                       || m_shownSources.contains(e.pid);
     switch (pace) {
     case obd::Pace::Fast: return shown ? 100 : 1000;
     case obd::Pace::Medium: return shown ? 1000 : 2000;
@@ -1482,14 +1599,34 @@ void ObdSession::pollNext()
     double bestRatio = 1.0;
     qint64 nextDueMs = 500;
     QList<std::pair<double, int>> due; // (ratio, row) of sensors that may join a batch
+    // A sensor worked out from others has them read as it would be itself.
+    QSet<int> wantedSources;
+    m_shownSources.clear();
+    for (int row = 0; row < m_sensors->size(); ++row) {
+        const SensorModel::Entry &e = m_sensors->entry(row);
+        if (!e.derived)
+            continue;
+        const bool shown = e.shown() || m_focusPids.contains(e.pid) || (m_fuel->onScreen() && m_fuelPids.contains(e.pid));
+        const bool wanted = shown || m_recordAll || m_fuelPids.contains(e.pid) || m_focusPids.contains(e.pid);
+        const QList<int> sources = e.pid == derived::kTorquePid  ? QList<int>{0x62, 0x63}
+                                   : e.pid == derived::kPowerPid ? QList<int>{0x62, 0x63, 0x0C}
+                                                                 : QList<int>{e.pid + 0x10};
+        for (int source : sources) {
+            if (wanted)
+                wantedSources.insert(source);
+            if (shown)
+                m_shownSources.insert(source);
+        }
+    }
     for (int row = 0; row < m_sensors->size(); ++row) {
         const SensorModel::Entry &e = m_sensors->entry(row);
         // The fuel meter's sensors are read whenever connected, so that it
         // keeps counting with the screen off or another tab open.
-        if (!e.available || !(e.shown() || m_recordAll || m_fuelPids.contains(e.pid) || m_focusPids.contains(e.pid)))
+        if (!e.available
+            || !(e.shown() || m_recordAll || m_fuelPids.contains(e.pid) || m_focusPids.contains(e.pid) || wantedSources.contains(e.pid)))
             continue;
-        if (e.pid == gps::kSpeedPid)
-            continue; // read from the GPS, not the car
+        if (e.pid == gps::kSpeedPid || e.derived)
+            continue; // read from the GPS, or worked out from other sensors
         const int interval = pollIntervalMs(e);
         const qint64 waited = nowMs - e.lastPollMs;
         const double ratio = double(waited) / interval;
@@ -1586,6 +1723,7 @@ void ObdSession::handleBatchReply(const QList<int> &rows, const Elm327::Reply &r
         const std::optional<double> value = data == values.cend() ? std::nullopt : obd::decode(quint8(e.pid), *data);
         if (value) {
             recordValue(row, t, *value);
+            recordLambda(e.pid, *data, t);
             e.batchMisses = 0;
         } else {
             missing << row;
@@ -1659,6 +1797,8 @@ void ObdSession::handlePollReply(int row, const Elm327::Reply &reply)
         value = elm::parseVoltage(reply.lines);
     } else if (const auto payload = elm::mode01Payload(reply.lines, quint8(e.pid))) {
         value = obd::decode(quint8(e.pid), *payload);
+        if (value)
+            recordLambda(e.pid, *payload, m_clock.elapsed() / 1000.0);
         // Its length, to find it in answers to several PIDs at once, and
         // how many ECUs answer it, learned from a request without a count.
         if (value && m_batching.on())
@@ -1705,6 +1845,19 @@ void ObdSession::recordValue(int row, double t, double value)
     m_fuel->addSample(e.pid, t, value);
     if (m_alertsEnabled)
         deliver(m_alerts.addReading(e.pid, t, value));
+    if (e.pid == 0x62 && m_torqueRow >= 0) {
+        // Torque from its share of the reference (PID 63, read once in a
+        // while), power from that and the latest engine speed.
+        const double reference = latestValue(0x63, -1);
+        if (reference > 0) {
+            const double nm = derived::torqueNm(value, reference);
+            recordValue(m_torqueRow, t, nm);
+            const int rpmRow = rowOfPid(0x0C);
+            const SensorSeries *rpm = rpmRow >= 0 ? m_sensors->entry(rpmRow).series : nullptr;
+            if (m_powerRow >= 0 && rpm && rpm->hasValue() && t - rpm->lastTime() <= 2)
+                recordValue(m_powerRow, t, derived::powerKw(nm, rpm->value()));
+        }
+    }
     if (e.pid == 0xA6 && !m_carOdometerSeen) {
         // The car's own odometer becomes the reference for later, offline.
         m_carOdometerSeen = true;
@@ -1712,6 +1865,7 @@ void ObdSession::recordValue(int row, double t, double value)
         settings.setValue(QStringLiteral("service/odometer"), value);
         settings.setValue(QStringLiteral("service/odometerAppKm"), m_fuel->totalTotals().km);
         settings.setValue(QStringLiteral("service/odometerSource"), QStringLiteral("car"));
+        settings.setValue(QStringLiteral("service/odometerVin"), m_vin);
         emit serviceChanged();
     }
     if (e.pid == 0x0C && !m_battery) {
@@ -1741,6 +1895,16 @@ void ObdSession::recordValue(int row, double t, double value)
     e.misses = 0;
     m_failStreak = 0;
     ++m_samples;
+}
+
+void ObdSession::recordLambda(int pid, const QByteArray &data, double t)
+{
+    // PIDs 34-3B start with the same lambda as 24-2B.
+    const int row = m_lambdaRows.value(pid, -1);
+    if (row < 0)
+        return;
+    if (const auto lambda = obd::decode(quint8(derived::lambdaPidFor(pid)), data))
+        recordValue(row, t, *lambda);
 }
 
 void ObdSession::countFailure(const QString &error)
@@ -1954,6 +2118,8 @@ void ObdSession::startRecording()
         const obd::PidInfo *info = e.pid >= 0 ? obd::findPid(quint8(e.pid)) : nullptr;
         const QString name = e.pid == -1                ? obd::adapterVoltageName()
                              : e.pid == gps::kSpeedPid ? gps::speedName()
+                             : e.pid == derived::kTorquePid ? derived::torqueName()
+                             : e.pid == derived::kPowerPid ? derived::powerName()
                              : info                     ? QString::fromUtf8(info->name)
                                                         : e.series->name();
         columns << (e.series->unit().isEmpty() ? name : QStringLiteral("%1 [%2]").arg(name, e.series->unit()));
@@ -2912,6 +3078,7 @@ void ObdSession::setOdometer(double km)
     settings.setValue(QStringLiteral("service/odometerAppKm"), m_fuel->totalTotals().km);
     settings.setValue(QStringLiteral("service/odometerAt"), QDate::currentDate().toString(Qt::ISODate));
     settings.setValue(QStringLiteral("service/odometerSource"), QStringLiteral("typed"));
+    settings.remove(QStringLiteral("service/odometerVin"));
     emit serviceChanged();
 }
 
