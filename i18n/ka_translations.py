@@ -1002,4 +1002,6 @@ T = {
     "Forget this car?": "წავშალო ეს მანქანა?",
     "Its service reminders, fuel figures and battery tests are deleted. If it connects again, it starts from nothing.":
         "მისი სერვისის შეხსენებები, საწვავის მონაცემები და აკუმულატორის ტესტები წაიშლება. თუ ისევ დაუკავშირდებით, ყველაფერი თავიდან დაიწყება.",
+    "This adapter took up to %1 sensors per request before; starting from that":
+        "ეს ადაპტერი წინათ ერთ მოთხოვნაში %1 სენსორამდე იღებდა; ვიწყებ აქედან",
 }

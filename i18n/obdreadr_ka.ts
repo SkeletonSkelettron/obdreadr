@@ -2033,6 +2033,10 @@ Switch the engine off and leave the ignition on.</source>
         <translation>რამდენიმე სენსორის ერთად მოთხოვნა ვერ მოხერხდა; ვკითხულობ თითო-თითოდ</translation>
     </message>
     <message>
+        <source>This adapter took up to %1 sensors per request before; starting from that</source>
+        <translation>ეს ადაპტერი წინათ ერთ მოთხოვნაში %1 სენსორამდე იღებდა; ვიწყებ აქედან</translation>
+    </message>
+    <message>
         <source>%1: missing from combined requests, read on its own</source>
         <translation>%1: გაერთიანებულ მოთხოვნებში არ ჩანს, ცალკე იკითხება</translation>
     </message>

@@ -35,7 +35,10 @@ void Test::tick(double t)
         m_phase = Phase::Crank;
     if (m_phase == Phase::Crank && !m_waitForStart && t - m_start >= kRestSeconds + kGiveUpSeconds)
         m_phase = Phase::Done;
-    if (m_phase == Phase::Running && t - m_startedAt >= kChargeTo)
+    // The charging voltage may not have been read in its window (the
+    // adapter can be slow just after connecting): wait for one a while.
+    if (m_phase == Phase::Running && t - m_startedAt >= kChargeTo
+        && (!m_charge.empty() || t - m_startedAt >= kChargeGiveUp))
         m_phase = Phase::Done;
 }
 
@@ -44,7 +47,14 @@ void Test::addVolts(double t, double volts)
     tick(t);
     switch (m_phase) {
     case Phase::Resting:
-        m_rest.push_back(volts);
+        // A dip this deep with the engine off is the starter: the driver
+        // started without waiting for the resting voltage.
+        if (m_waitForStart && !m_rest.empty() && volts < median(m_rest) - kCrankDrop) {
+            m_phase = Phase::Crank;
+            m_crankMin = volts;
+        } else {
+            m_rest.push_back(volts);
+        }
         break;
     case Phase::Crank:
         m_crankMin = m_crankMin < 0 ? volts : std::min(m_crankMin, volts);
@@ -64,6 +74,8 @@ void Test::addVolts(double t, double volts)
 void Test::addRpm(double t, double rpm)
 {
     tick(t);
+    if (m_phase == Phase::Resting && m_waitForStart && rpm >= kCrankRpm)
+        m_phase = Phase::Crank; // the automatic test began with the engine off
     if (rpm <= kStartRpm)
         return;
     if (m_phase == Phase::Resting) {

@@ -1127,6 +1127,47 @@ private slots:
         QVERIFY(!b.on());
     }
 
+    void remembersHowManyPidsTheAdapterTakes()
+    {
+        using Step = obd::Batching::Step;
+        obd::Batching b;
+        // Limits that held are reported once each, at their first answer
+        // for several PIDs.
+        b.start(true);
+        QVERIFY(!b.answered(6)); // nothing lowered
+        for (int i = 0; i < 3; ++i)
+            b.failed(6);
+        QVERIFY(b.singleFrame());
+        QVERIFY(!b.answered(1));
+        QVERIFY(b.answered(2));
+        QVERIFY(!b.answered(2));
+        b.failed(3);
+        b.failed(3);
+        QCOMPARE(b.failed(3), Step::FewerPids);
+        QVERIFY(b.answered(2));
+        const obd::Batching::Limits held = b.limits();
+        QCOMPARE(held.maxPids, 2);
+        QVERIFY(held.singleFrame);
+
+        // The next connection to that adapter starts from them: pairs in
+        // one frame, with no failed requests first.
+        b.start(true, held);
+        QVERIFY(b.on() && b.singleFrame());
+        QCOMPARE(b.maxPids(), 2);
+        QVERIFY(!b.answered(2)); // nothing new to remember
+        // Another car that takes no pairs turns combining off as before.
+        b.failed(2);
+        b.failed(2);
+        QCOMPARE(b.failed(2), Step::Off);
+        QVERIFY(!b.on());
+
+        // Off stays off, whatever was remembered.
+        b.start(false, held);
+        QVERIFY(!b.on() && !b.singleFrame());
+        b.start(true, {40, false});
+        QCOMPARE(b.maxPids(), obd::Batching::kMaxPids);
+    }
+
     void readsSimulatedFreezeFrame()
     {
         SimEcu ecu;
@@ -1434,6 +1475,61 @@ private slots:
         // The manual one still gives up after a minute.
         battery::Test manual(0);
         manual.tick(battery::Test::kRestSeconds + battery::Test::kGiveUpSeconds + 1);
+        QCOMPARE(manual.phase(), battery::Phase::Done);
+    }
+
+    void measuresAStartThatCameEarly()
+    {
+        // The owner's car on 7 Dec 2026 (new battery, coolant 8 °C): the
+        // test began at 3.93 s with rpm 0 and the starter turned a second
+        // later, inside the resting phase; then the adapter was silent from
+        // 7 to 21 s, past the charging window.
+        battery::Test test(3.93, true);
+        test.addRpm(3.93, 0);
+        test.addVolts(3.95, 12.2);
+        test.addVolts(4.24, 12.2);
+        test.addVolts(4.52, 12.2);
+        test.addVolts(4.78, 10.9);
+        QCOMPARE(test.phase(), battery::Phase::Crank);
+        test.addRpm(4.90, 113.25);
+        test.addVolts(5.05, 11.1);
+        test.addRpm(5.17, 113);
+        test.addVolts(5.31, 10.9);
+        test.addRpm(5.44, 226.5);
+        test.addVolts(5.60, 12.0);
+        test.addRpm(5.73, 1539);
+        QCOMPARE(test.phase(), battery::Phase::Running);
+        QVERIFY(test.engineStarted());
+        QVERIFY(!test.engineWasRunning());
+        test.addVolts(7.12, 12.1); // too soon for the charging voltage
+        test.addRpm(21.54, 1468);
+        QCOMPARE(test.phase(), battery::Phase::Running); // still waiting for it
+        test.addVolts(25.45, 14.5);
+        test.tick(25.7);
+        QCOMPARE(test.phase(), battery::Phase::Done);
+        QCOMPARE(test.rest(), 12.2);
+        QCOMPARE(test.cranking(), 10.9);
+        QCOMPARE(test.charging(), 14.5);
+
+        // Engine speed alone shows the starter too; with no charging
+        // reading at all the test ends half a minute after the start.
+        battery::Test quick(0, true);
+        quick.addVolts(0.1, 12.4);
+        quick.addRpm(0.5, 150);
+        QCOMPARE(quick.phase(), battery::Phase::Crank);
+        quick.addRpm(1.0, 900);
+        QVERIFY(quick.engineStarted());
+        quick.tick(1.0 + battery::Test::kChargeGiveUp - 1);
+        QCOMPARE(quick.phase(), battery::Phase::Running);
+        quick.tick(1.0 + battery::Test::kChargeGiveUp);
+        QCOMPARE(quick.phase(), battery::Phase::Done);
+        QCOMPARE(quick.charging(), -1.0);
+
+        // The manual test still takes a running engine for one that was
+        // running before it began.
+        battery::Test manual(0);
+        manual.addRpm(0.5, 700);
+        QVERIFY(manual.engineWasRunning());
         QCOMPARE(manual.phase(), battery::Phase::Done);
     }
 

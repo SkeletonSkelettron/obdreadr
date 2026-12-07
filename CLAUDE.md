@@ -93,7 +93,9 @@ from a real car yet. Things most likely to need a fix once tried:
   unread. `obd::Batching` now keeps those apart and settles on pairs: on
   1 Dec (v0.5.4, 54 minutes) it got there after ~15 s of failed long and
   triple requests, then read pairs at ~40 ms each, 36 readings/s, with no
-  pause over 1.5 s.
+  pause over 1.5 s. That relearning cost a 12.6 s gap at every connection
+  (7 Dec 2026), so the limits that held are now remembered per adapter
+  (`connect/batching`) and the next connection starts from them.
 - **Fuel estimates** (`src/fuel.cpp`): the MAF and speed-density ones count
   no fuel during deceleration fuel cut-off (`fuel::cutOff`, `fuelCut`): a
   wideband O2 sensor (PIDs 24-2B) at λ ≥ 1.3 above 900 rpm, else the fuel
@@ -182,7 +184,13 @@ Things worth knowing before changing them:
   request at one less than the fewest that failed, down to one at a time
   for the rest of the connection. A usable answer clears only the failures
   of requests for as many PIDs or fewer. Combined requests time out after
-  1 s. Misses there never make a sensor unavailable.
+  1 s. Misses there never make a sensor unavailable. The first answer for
+  several PIDs under lowered limits (`Batching::answered` returns true)
+  stores them as `connect/batching` = "<adapter>|<max PIDs>|<single frame
+  1/0>" for `m_adapterKey` (`bt:<address>`, `wifi:<host>:<port>`, `demo`;
+  one adapter only, the last one lowered); the next connection to that
+  adapter starts `Batching` from them, and going Off removes them, so the
+  connection after that learns from the start again.
 - **Response count.** After `ATH1` the session sends `01001`; when
   `elm::takesResponseCount` sees exactly one answer, single requests and
   single-frame batches end with a hex digit: the number of ECUs that
@@ -313,15 +321,20 @@ Things worth knowing before changing them:
   translated ones. Charts on that page set `endTime` (fixed right edge).
 - **Battery test.** `startBatteryTest()` creates a `battery::Test`
   (`src/battery.*`: phases resting 3 s → crank → running → done 10 s after
-  the start, or 60 s without one); while it exists `pollNext` only calls
+  the start once a charging voltage (5 s after the start or later) was
+  read, else 30 s after it; or 60 s without a start); while it exists
+  `pollNext` only calls
   `pollBatteryStep`, which reads `ATRV` and `010C` in turn and still records
   the values. A dropped connection ends it. **Automatically at every
   start:** an engine speed reading under 50 rpm (or 010C NO DATA while other
   sensors answer, which then does not count against the sensor) starts
   `startAutoBatteryTest()`, a `battery::Test` with `waitForStart` (no 60 s
-  limit); it lets every third poll through to the other sensors. Cancelling
-  it holds it off until the engine runs. When the test ends, or the
-  connection drops with only the rest measured, `saveBatteryRecord` adds a
+  limit; and since it begins with the engine off, a start in its resting
+  phase counts: 50 rpm or more, or a voltage 1 V under the resting one,
+  is the starter, as on 7 Dec 2026 when the crank came a second after the
+  test began); it lets every third poll through to the other sensors.
+  Cancelling it holds it off until the engine runs. When the test ends,
+  or the connection drops first, `saveBatteryRecord` adds a
   `battery::Record` (rest, crank and charge when started, coolant at the
   start from PID 05, cold below 40 °C) to `battery/history` (JSON, newest
   first, 100), and `battery::weak` (cold crank < 9.6 V or rest < 12.2 V)
@@ -417,6 +430,7 @@ Things worth knowing before changing them:
   `SettingsPage.qml`, reached from the start page's header and the dashboard
   menu.
 - Settings (QSettings): `ui/language`, `wifi/*`, `bt/*`, `connect/auto`, `connect/last`, `connect/fast`,
+  `connect/batching`,
   `alerts/enabled`, `alerts/rpm`, `custom/sensors`, `accel/best100`,
   `car/make`, `car/model`, `car/year`, `car/vin`,
   `reminder/address`, `reminder/name`,

@@ -434,6 +434,8 @@ private:
     void stopService();
     void scheduleReconnect();
     void rememberConnection(const QString &kind);
+    obd::Batching::Limits rememberedBatching() const;
+    void rememberBatching(bool keep);
     void deliver(const QList<alerts::Alert> &raised);
     void pollCheckEngine();
     int rowOfPid(int pid) const;
@@ -571,6 +573,9 @@ private:
     Transport *m_transport = nullptr;
     QString m_lastName;
     TransportFactory m_lastFactory;
+    // Which adapter ("bt:<address>", "wifi:<host>:<port>", "demo"): what
+    // it took per request is remembered under it (connect/batching).
+    QString m_adapterKey;
     quint64 m_generation = 0;
     QElapsedTimer m_clock;
     QDateTime m_clockStart; // wall time when m_clock started

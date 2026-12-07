@@ -2,6 +2,13 @@
 
 namespace obd {
 
+// What one adapter took per request (Batching::Limits); outside the class
+// so that it can be a default argument of Batching::start.
+struct BatchLimits {
+    int maxPids = 6; // Batching::kMaxPids
+    bool singleFrame = false;
+};
+
 // How many PIDs go into one mode 01 request on CAN, learned from what the
 // adapter answers: up to six with answers of any length; after three
 // requests with nothing usable, only answers that fit in one CAN frame;
@@ -9,7 +16,8 @@ namespace obd {
 // one PID, one at a time. A usable answer clears only the failures of
 // requests for as many PIDs or fewer, so pairs that work do not hide
 // triples that never do (the owner's adapter: two PIDs answer, three get
-// no answer at all).
+// no answer at all). The limits that held can start the next connection
+// to the same adapter, which then loses no time on requests that fail.
 class Batching
 {
 public:
@@ -18,23 +26,30 @@ public:
 
     enum class Step { None, SingleFrame, FewerPids, Off };
 
-    // A new connection: everything allowed again, or nothing.
-    void start(bool on);
+    using Limits = BatchLimits;
+
+    // A new connection: everything allowed again (or what this adapter
+    // took before), or nothing.
+    void start(bool on, Limits from = {});
 
     bool on() const { return m_maxPids > 1; }
     bool singleFrame() const { return m_singleFrame; }
     int maxPids() const { return m_maxPids; }
+    Limits limits() const { return {m_maxPids, m_singleFrame}; }
 
     // A request for `pids` PIDs gave nothing usable; returns what changed.
     Step failed(int pids);
-    // A request for `pids` PIDs gave at least one value.
-    void answered(int pids);
+    // A request for `pids` PIDs gave at least one value. True for the
+    // first answer under limits lowered on this connection: those held,
+    // so they are worth remembering for the adapter.
+    bool answered(int pids);
 
 private:
     int m_maxPids = 1;
     bool m_singleFrame = false;
     int m_failures = 0;
     int m_failedPids = 0; // the fewest PIDs among the counted failures
+    bool m_lowered = false; // lowered, and no answer under the new limits yet
 };
 
 } // namespace obd

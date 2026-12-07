@@ -27,8 +27,14 @@ public:
     static constexpr double kRestSeconds = 3;     // resting voltage, before asking to crank
     static constexpr double kStartRpm = 500;      // the engine counts as started above this
     static constexpr double kChargeFrom = 5;      // charging voltage: seconds after the start...
-    static constexpr double kChargeTo = 10;       // ...up to this, which ends the test
+    static constexpr double kChargeTo = 10;       // ...up to this, which ends the test once one was read
+    static constexpr double kChargeGiveUp = 30;   // without a charging reading by then it ends anyway
     static constexpr double kGiveUpSeconds = 60;  // no start within this ends it too
+    // The automatic test, which begins with the engine off, takes these
+    // while it measures the resting voltage as the start already under
+    // way: the driver does not wait for the test.
+    static constexpr double kCrankRpm = 50;       // the starter turns the engine
+    static constexpr double kCrankDrop = 1.0;     // volts under the resting voltage
 
     // `waitForStart`: the automatic test at every start, which waits for
     // the engine as long as it is off instead of giving up after a minute.

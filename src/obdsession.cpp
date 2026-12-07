@@ -293,6 +293,7 @@ void ObdSession::connectDemo()
 {
     // Not remembered: the demo car never starts by itself, and the next
     // start still connects to the real adapter used before it.
+    m_adapterKey = QStringLiteral("demo");
     startTransport(tr("Demo car"), [this] { return new SimTransport(this); });
 }
 
@@ -307,6 +308,7 @@ void ObdSession::connectWifi(const QString &host, int port)
     settings.setValue(QStringLiteral("wifi/port"), port);
     rememberConnection(QStringLiteral("wifi"));
     const QString h = host.trimmed();
+    m_adapterKey = QStringLiteral("wifi:%1:%2").arg(h).arg(port);
     startTransport(QStringLiteral("%1:%2").arg(h).arg(port),
                    [this, h, port] { return new TcpTransport(h, quint16(port), this); });
 }
@@ -328,6 +330,7 @@ void ObdSession::connectBluetooth(const QString &address, const QString &name, b
         rememberConnection(QStringLiteral("bt"));
 
         const QString label = name.isEmpty() ? addr.toString() : name;
+        m_adapterKey = QStringLiteral("bt:") + addr.toString();
         if (ble) {
             QBluetoothDeviceInfo info = m_deviceInfos.value(addr.toString());
             if (!info.isValid()) {
@@ -345,6 +348,40 @@ void ObdSession::connectBluetooth(const QString &address, const QString &name, b
     Q_UNUSED(ble)
     setStatus(tr("This build has no Bluetooth support"));
 #endif
+}
+
+// What the adapter took per request, "<adapter>|<max PIDs>|<1 for single
+// frame>", for one adapter (the last one whose limits were lowered).
+obd::Batching::Limits ObdSession::rememberedBatching() const
+{
+    const QStringList parts = QSettings().value(QStringLiteral("connect/batching")).toString().split(QLatin1Char('|'));
+    obd::Batching::Limits limits;
+    if (parts.size() == 3 && !m_adapterKey.isEmpty() && parts[0] == m_adapterKey) {
+        bool ok = false;
+        const int maxPids = parts[1].toInt(&ok);
+        if (ok && maxPids >= 2) {
+            limits.maxPids = maxPids;
+            limits.singleFrame = parts[2] == QLatin1String("1");
+        }
+    }
+    return limits;
+}
+
+void ObdSession::rememberBatching(bool keep)
+{
+    if (m_adapterKey.isEmpty())
+        return;
+    QSettings settings;
+    const QString key = QStringLiteral("connect/batching");
+    if (keep) {
+        const obd::Batching::Limits limits = m_batching.limits();
+        settings.setValue(key, QStringLiteral("%1|%2|%3")
+                                   .arg(m_adapterKey)
+                                   .arg(limits.maxPids)
+                                   .arg(limits.singleFrame ? 1 : 0));
+    } else if (settings.value(key).toString().startsWith(m_adapterKey + QLatin1Char('|'))) {
+        settings.remove(key);
+    }
 }
 
 void ObdSession::rememberConnection(const QString &kind)
@@ -1104,10 +1141,10 @@ void ObdSession::teardown()
     m_healthTimer.stop();
     m_milTimer.stop();
     if (m_battery && m_batteryAuto) {
-        // Connected with the engine off but no start followed: the resting
-        // voltage alone is still worth keeping.
-        if (m_battery->rest() >= 0 && !m_battery->engineStarted())
-            saveBatteryRecord(*m_battery, true);
+        // Connected with the engine off but no start followed, or the
+        // connection dropped while waiting for the charging voltage: what
+        // was measured is still worth keeping.
+        saveBatteryRecord(*m_battery, true);
         m_battery.reset();
         m_batteryAuto = false;
         m_batteryResult = {{QStringLiteral("phase"), QStringLiteral("idle")}};
@@ -1257,7 +1294,11 @@ void ObdSession::onOpened()
                 if (!isCurrent(generation) || !h.lines.contains(QStringLiteral("OK")))
                     return;
                 m_elm.setCanHeaderLength(headerChars);
-                m_batching.start(true);
+                const obd::Batching::Limits limits = rememberedBatching();
+                m_batching.start(true, limits);
+                if (limits.maxPids < obd::Batching::kMaxPids || limits.singleFrame)
+                    appendLog(tr("This adapter took up to %1 sensors per request before; starting from that")
+                                  .arg(limits.maxPids));
                 // With headers each ECU's answer is told apart, so the number
                 // of answers to expect can be learned and sent with requests.
                 m_elm.send(QStringLiteral("01001"), [this, generation](const Elm327::Reply &probe) {
@@ -1745,6 +1786,8 @@ void ObdSession::handleBatchReply(const QList<int> &rows, const Elm327::Reply &r
             break;
         case obd::Batching::Step::Off:
             appendLog(tr("Requests for several sensors failed; reading one sensor at a time"));
+            // Not remembered: the next connection learns again from the start.
+            rememberBatching(false);
             break;
         case obd::Batching::Step::None:
             break;
@@ -1752,7 +1795,8 @@ void ObdSession::handleBatchReply(const QList<int> &rows, const Elm327::Reply &r
         countFailure(reply.error);
         return;
     }
-    m_batching.answered(int(rows.size()));
+    if (m_batching.answered(int(rows.size())))
+        rememberBatching(true);
     for (int row : std::as_const(missing)) {
         SensorModel::Entry &e = m_sensors->entry(row);
         if (++e.batchMisses == kBatchMissesBeforeSingle)
