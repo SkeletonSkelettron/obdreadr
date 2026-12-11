@@ -2,6 +2,8 @@
 
 #include <QString>
 
+#include <functional>
+
 // Keeps the app running while the phone's screen is off or another app is
 // open: on Android, a foreground service with an ongoing notification and a
 // partial wake lock (android/src/.../ObdService.java). Elsewhere it does nothing.
@@ -15,6 +17,12 @@ bool supported();
 void start(const QString &title, const QString &text, bool location = false);
 void update(const QString &title, const QString &text);
 void stop();
+
+// The notification's Disconnect button: its label, and what it does (run
+// on Qt's thread). Out of the car the connection otherwise goes on, or
+// keeps reconnecting, until the app is opened.
+void setDisconnectLabel(const QString &label);
+void onDisconnectRequested(std::function<void()> handler);
 
 // A notification that sounds and shows over other apps, for alerts while
 // driving (its own high-importance channel).

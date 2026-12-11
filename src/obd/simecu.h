@@ -30,6 +30,14 @@ public:
     // (rpm ~200, 10.2 V) and the engine runs (14.3 V), idling a while before
     // the drive. Without it the engine runs from the start at 14.1 V.
     void setEngineStart(double t) { m_startAt = t; }
+    // The driver switches the engine off with the key at `from` (every ECU
+    // answers NO DATA, 12.5 V) and starts it again at `to`, as on 11 Dec
+    // 2026 during a warm-up.
+    void setIgnitionOff(double from, double to)
+    {
+        m_offFrom = from;
+        m_offTo = to;
+    }
 
     // More PIDs, as some cars have: 34 (wide-range oxygen sensor, lambda
     // and current), 3C (catalyst temperature), 62 and 63 (actual and
@@ -43,6 +51,9 @@ private:
     double running(double t) const;
     double batteryVolts(double t) const;
     double m_startAt = -1e9;
+    double m_offFrom = -1e9;
+    double m_offTo = -1e9;
+    bool ignitionOff(double t) const { return t >= m_offFrom && t < m_offTo; }
     double m_now = 0; // of the command being answered
 
     QString atCommand(const QString &cmd);

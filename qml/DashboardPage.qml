@@ -133,6 +133,10 @@ Page {
                             text: qsTr("Reconnect")
                             onTriggered: ObdSession.reconnect()
                         }
+                        MenuItem {
+                            text: qsTr("Disconnect")
+                            onTriggered: page.backRequested()
+                        }
                     }
                 }
             }
@@ -192,13 +196,17 @@ Page {
                     color: Theme.dangerTitle
                     opacity: 0.8
                     font.pixelSize: 12
-                    text: qsTr("Reconnecting automatically in a few seconds. Go back to stop.")
+                    text: qsTr("Reconnecting automatically in a few seconds.")
                 }
                 RowLayout {
                     Button {
                         text: qsTr("Retry")
                         highlighted: true
                         onClicked: ObdSession.reconnect()
+                    }
+                    Button {
+                        text: qsTr("Disconnect")
+                        onClicked: page.backRequested()
                     }
                     Button {
                         text: qsTr("Log")

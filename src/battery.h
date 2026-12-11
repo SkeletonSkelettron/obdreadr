@@ -96,4 +96,23 @@ QList<Record> historyFromJson(const QString &json);
 // rested below 12.2 V before the start.
 bool weak(const Record &record);
 
+// Whether the engine runs, from the answers to engine speed: off at a
+// reading under 50 rpm or at NO DATA (with the ignition off the ECU goes
+// quiet), running again above Test::kStartRpm. Sensors that do not answer
+// meanwhile say nothing about themselves (ObdSession keeps them).
+class EngineWatch
+{
+public:
+    enum class Change { None, Stopped, Started };
+    static constexpr double kOffBelow = 50; // rpm
+
+    Change rpm(double value);
+    Change noData();
+    bool off() const { return m_off; }
+    void reset() { m_off = false; }
+
+private:
+    bool m_off = false;
+};
+
 } // namespace battery

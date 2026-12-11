@@ -178,4 +178,23 @@ bool weak(const Record &record)
     return record.rest >= 0 && record.rest < 12.2;
 }
 
+EngineWatch::Change EngineWatch::rpm(double value)
+{
+    if (value < kOffBelow)
+        return noData();
+    if (m_off && value > Test::kStartRpm) {
+        m_off = false;
+        return Change::Started;
+    }
+    return Change::None;
+}
+
+EngineWatch::Change EngineWatch::noData()
+{
+    if (m_off)
+        return Change::None;
+    m_off = true;
+    return Change::Stopped;
+}
+
 } // namespace battery

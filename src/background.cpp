@@ -3,6 +3,7 @@
 #ifdef Q_OS_ANDROID
 
 #include <QCoreApplication>
+#include <QJniEnvironment>
 #include <QJniObject>
 #include <QtCore/qcoreapplication_platform.h>
 
@@ -29,11 +30,47 @@ void notify(const char *method, const QString &title, const QString &text)
                                        ctx.object(), jTitle.object<jstring>(), jText.object<jstring>());
 }
 
+std::function<void()> &disconnectHandler()
+{
+    static std::function<void()> handler;
+    return handler;
+}
+
+// ObdBackground.disconnectRequested(), called on Android's main thread.
+void JNICALL disconnectRequested(JNIEnv *, jclass)
+{
+    if (!QCoreApplication::instance())
+        return; // quitting
+    QMetaObject::invokeMethod(QCoreApplication::instance(), [] {
+        if (disconnectHandler())
+            disconnectHandler()();
+    }, Qt::QueuedConnection);
+}
+
 } // namespace
 
 bool supported()
 {
     return true;
+}
+
+void setDisconnectLabel(const QString &label)
+{
+    const QJniObject jLabel = QJniObject::fromString(label);
+    QJniObject::callStaticMethod<void>(kClass, "setDisconnectLabel", "(Ljava/lang/String;)V",
+                                       jLabel.object<jstring>());
+}
+
+void onDisconnectRequested(std::function<void()> handler)
+{
+    disconnectHandler() = std::move(handler);
+    static bool registered = false;
+    if (registered)
+        return;
+    const JNINativeMethod methods[] = {
+        {"disconnectRequested", "()V", reinterpret_cast<void *>(disconnectRequested)}};
+    QJniEnvironment env;
+    registered = env.registerNativeMethods(kClass, methods, 1);
 }
 
 void start(const QString &title, const QString &text, bool location)
@@ -140,6 +177,8 @@ bool supported() { return false; }
 void start(const QString &, const QString &, bool) {}
 void update(const QString &, const QString &) {}
 void stop() {}
+void setDisconnectLabel(const QString &) {}
+void onDisconnectRequested(std::function<void()>) {}
 void alert(const QString &, const QString &) {}
 void shareText(const QString &, const QString &) {}
 void setReminderDevice(const QString &) {}

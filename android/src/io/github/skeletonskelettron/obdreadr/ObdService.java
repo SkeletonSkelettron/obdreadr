@@ -10,6 +10,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
+import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.PowerManager;
@@ -27,6 +28,7 @@ public class ObdService extends Service {
     static final String EXTRA_TITLE = "title";
     static final String EXTRA_TEXT = "text";
     static final String EXTRA_LOCATION = "location";
+    static final String ACTION_DISCONNECT = "io.github.skeletonskelettron.obdreadr.DISCONNECT";
     private static final String CHANNEL_ID = "connection";
     private static final long WAKE_LOCK_MS = 12L * 60 * 60 * 1000;
 
@@ -40,6 +42,20 @@ public class ObdService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null && ACTION_DISCONNECT.equals(intent.getAction())) {
+            // The notification's button: the Qt code ends the connection and
+            // stops this service.
+            boolean handled = false;
+            try {
+                ObdBackground.disconnectRequested();
+                handled = true;
+            } catch (UnsatisfiedLinkError e) {
+                Log.w(TAG, "No connection to end", e);
+            }
+            if (!handled || !running)
+                stopSelf();
+            return START_NOT_STICKY;
+        }
         String title = intent != null ? intent.getStringExtra(EXTRA_TITLE) : null;
         String text = intent != null ? intent.getStringExtra(EXTRA_TEXT) : null;
         boolean location = intent != null && intent.getBooleanExtra(EXTRA_LOCATION, false) && hasLocationPermission();
@@ -129,6 +145,10 @@ public class ObdService extends Service {
                 .setCategory(Notification.CATEGORY_SERVICE);
         if (tap != null)
             builder.setContentIntent(tap);
+        Intent disconnect = new Intent(context, ObdService.class).setAction(ACTION_DISCONNECT);
+        PendingIntent disconnectTap = PendingIntent.getService(context, 1, disconnect,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        builder.addAction(new Notification.Action.Builder((Icon) null, ObdBackground.disconnectLabel, disconnectTap).build());
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
             builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
         return builder.build();

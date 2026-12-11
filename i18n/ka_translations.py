@@ -188,8 +188,10 @@ T = {
     "2 min": "2 წთ",
     "5 min": "5 წთ",
     "10 min": "10 წთ",
-    "Reconnecting automatically in a few seconds. Go back to stop.":
-        "რამდენიმე წამში თავიდან დაკავშირდება. შესაჩერებლად დაბრუნდით უკან.",
+    "Reconnecting automatically in a few seconds.":
+        "რამდენიმე წამში თავიდან დაკავშირდება.",
+    "Disconnect": "გათიშვა",
+    "Engine running, back on the dashboard: %1": "ძრავი ჩაირთო, დაფაზე დაბრუნდა: %1",
     "Retry": "თავიდან ცდა",
     "Charted sensors (%1)": "გრაფიკების სენსორები (%1)",
     "Shown on the Charts and Values tabs. Each extra sensor slows down the updates of the others.":

@@ -72,7 +72,9 @@ from a real car yet. Things most likely to need a fix once tried:
 - **Background service** (`android/`, `src/background.cpp`): the 18 Nov 2026
   recordings (65 and 39 minutes) have no gaps, so polling goes on with the
   screen off. Not reported yet: whether the notification appears and whether
-  an automatic reconnect works.
+  an automatic reconnect works. The notification's Disconnect button (a
+  native method called from Java, see Background below) has not been tried
+  on a phone.
 - **Several PIDs per request** (`ObdSession::pollBatch`, `elm::stripCanHeaders`):
   the owner's car read fine one PID at a time with headers on: 6.7
   requests/s, about 143 ms each, so each fast sensor every ~2.8 s (18 and
@@ -211,7 +213,15 @@ Things worth knowing before changing them:
   the OBD port powers it. The Log is cleared only on a connection the user
   starts, so automatic reconnects keep what went wrong.
 - A sensor answering NO DATA six times in a row becomes unavailable; twelve
-  failures in a row across all sensors ends the session.
+  failures in a row across all sensors ends the session. Not while the
+  engine is off (`battery::EngineWatch m_engine`: 010C NO DATA or under
+  50 rpm, running again above 500): with the key off the ECU answers
+  nothing, and on 11 Dec 2026 half a minute of that during a warm-up (the
+  automatic battery test's ATRV answers kept the session alive) dropped
+  vehicle speed, load, MAP, throttle and three more for the rest of the
+  drive, so the fuel meter counted no distance. `restoreSensors` brings
+  back the dropped ones when the engine runs again.
+  `SimEcu::setIgnitionOff(from, to)` plays that drive for the tests.
 - **Charts** repaint only while visible (`ChartBase::requestRepaint`); the
   dashboard uses a `StackLayout`, not a `SwipeView`, so hidden tabs stay idle.
 - Each sensor's color comes from `SensorSeries::paletteColor(index)`
@@ -222,9 +232,11 @@ Things worth knowing before changing them:
   that runs it against the simulator.
 - **Fuel meter.** `ObdSession` feeds every reading to `FuelMeter::addSample`;
   the meter picks a method from the available PIDs and the fuel type, and its
-  `inputs()` are polled even with "Record all sensors" off (fast while the Fuel
-  tab is on screen). Distance and fuel are integrated per sample with a
-  10 s maximum gap. Fuel is stored raw; the correction is applied when shown.
+  `inputs()` are polled as if on screen, also with "Record all sensors" off:
+  behind the sensors shown, one PID at a time (Faster requests off), mass
+  air flow came every 13 s on 11 Dec 2026, over the integrator's limit, and
+  a warm-up's fuel went uncounted. Distance and fuel are integrated per
+  sample with a 10 s maximum gap. Fuel is stored raw; the correction is applied when shown.
   "This drive" starts from zero only on a connection the user starts, not on
   Retry or an automatic reconnect. The drive is persisted (`fuel/drive/*`);
   it is finished into `fuel/drives` (newest first, 50 at most, not when
@@ -243,7 +255,13 @@ Things worth knowing before changing them:
   connection starts `ObdService` (foreground, type connectedDevice, partial
   wake lock); the notification text is refreshed every 5 s. `fail()` schedules
   a reconnect every 15 s while the car answered within the last 15 minutes;
-  `disconnectAdapter()` stops both. Android does not let an app start a
+  `disconnectAdapter()` stops both. The notification's Disconnect button
+  (`ObdService.ACTION_DISCONNECT`, label from `background::setDisconnectLabel`)
+  calls the native `ObdBackground.disconnectRequested`, registered by
+  `background::onDisconnectRequested`, which runs `disconnectAdapter()` on
+  Qt's thread and emits `disconnectedFromNotification` (Main.qml goes back to
+  the start page); the dashboard's menu and its "connection lost" banner
+  have Disconnect too, as leaving the dashboard always did. Android does not let an app start a
   foreground service from the background, so an automatic reconnect only
   updates the running one. When upgrading Qt, compare `android/AndroidManifest.xml`
   with the new `qtbase/src/android/templates/AndroidManifest.xml`.

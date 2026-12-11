@@ -99,8 +99,9 @@ car through an ELM327 OBD-II adapter and draws it as scrolling charts.
   with the current figures keeps the app reading the car with the screen off
   or another app open (a foreground service with a wake lock). A connection
   that drops is retried every 15 seconds for 15 minutes after the car last
-  answered, and the measurement and the total carry on. Leaving the dashboard
-  disconnects. Some phones also need battery optimization off for the app
+  answered, and the measurement and the total carry on. Leaving the dashboard,
+  Disconnect in its menu or the notification's Disconnect button ends the
+  connection and the retries. Some phones also need battery optimization off for the app
   (Fuel tab → Allow running in the background).
 - **0–100 km/h timer** (⋮ → 0–100 km/h timer): arms when the car stands,
   times 0–60 and 0–100 km/h and keeps the best.

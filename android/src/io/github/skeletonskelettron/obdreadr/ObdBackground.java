@@ -64,6 +64,18 @@ public final class ObdBackground {
         context.stopService(new Intent(context, ObdService.class));
     }
 
+    // The label of the notification's Disconnect button, in the app's language.
+    static volatile String disconnectLabel = "Disconnect";
+
+    public static void setDisconnectLabel(String label) {
+        if (label != null && !label.isEmpty())
+            disconnectLabel = label;
+    }
+
+    // The notification's Disconnect button: ends the connection in the Qt
+    // code (registered by background::onDisconnectRequested).
+    static native void disconnectRequested();
+
     // Alerts while driving: a channel of their own with high importance, so
     // they sound and pop up even with the screen off or another app open.
     public static void alert(Context context, String title, String text) {

@@ -820,6 +820,10 @@ Switch the engine off and leave the ignition on.</source>
         <translation>ხელახლა დაკავშირება</translation>
     </message>
     <message>
+        <source>Disconnect</source>
+        <translation>გათიშვა</translation>
+    </message>
+    <message>
         <source>Charts</source>
         <translation>გრაფიკები</translation>
     </message>
@@ -860,8 +864,8 @@ Switch the engine off and leave the ignition on.</source>
         <translation>10 წთ</translation>
     </message>
     <message>
-        <source>Reconnecting automatically in a few seconds. Go back to stop.</source>
-        <translation>რამდენიმე წამში თავიდან დაკავშირდება. შესაჩერებლად დაბრუნდით უკან.</translation>
+        <source>Reconnecting automatically in a few seconds.</source>
+        <translation>რამდენიმე წამში თავიდან დაკავშირდება.</translation>
     </message>
     <message>
         <source>Retry</source>
@@ -2053,6 +2057,10 @@ Switch the engine off and leave the ignition on.</source>
         <translation>0–100 კმ/სთ %1 წამში</translation>
     </message>
     <message>
+        <source>Engine running, back on the dashboard: %1</source>
+        <translation>ძრავი ჩაირთო, დაფაზე დაბრუნდა: %1</translation>
+    </message>
+    <message>
         <source>The adapter stopped answering. Faster requests are now off; if it does not come back, unplug it from the car for a few seconds.</source>
         <translation>ადაპტერმა პასუხი შეწყვიტა. უფრო სწრაფი მოთხოვნები ახლა გამორთულია; თუ არ აღდგა, რამდენიმე წამით გამოაძრეთ მანქანიდან.</translation>
     </message>
@@ -2270,6 +2278,10 @@ Switch the engine off and leave the ignition on.</source>
     <message>
         <source>OBD Reader · %1</source>
         <translation>OBD Reader · %1</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>გათიშვა</translation>
     </message>
     <message>
         <source>Connection lost, reconnecting…</source>

@@ -133,6 +133,9 @@ ApplicationWindow {
         function onAlertRaised(title, text) {
             alertBanner.show(title, text)
         }
+        function onDisconnectedFromNotification() {
+            stack.pop(null)
+        }
     }
 
     // Alerts while driving, over every page; ✕ or a tap closes it.

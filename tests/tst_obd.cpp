@@ -1590,6 +1590,45 @@ private slots:
         QCOMPARE(*obd::decode(0x0D, *elm::mode01Payload(ask(ecu, QStringLiteral("010D"), 14), 0x0D)), 0.0); // idling first
     }
 
+    void simulatorSwitchesTheIgnitionOff()
+    {
+        SimEcu ecu;
+        ecu.setIgnitionOff(20, 45);
+        ask(ecu, QStringLiteral("ATE0"));
+        ask(ecu, QStringLiteral("ATS0"));
+        const auto rpm = [&](double t) { return *obd::decode(0x0C, *elm::mode01Payload(ask(ecu, QStringLiteral("010C"), t), 0x0C)); };
+        const auto silent = [&](const char *command, double t) {
+            return ask(ecu, QString::fromLatin1(command), t).join(QLatin1Char(' ')).contains(QLatin1String("NO DATA"));
+        };
+        QVERIFY(rpm(10) > 600);
+        QVERIFY(silent("010C", 30));
+        QVERIFY(silent("010D", 30));
+        QVERIFY(silent("0105", 44));
+        QCOMPARE(*elm::parseVoltage(ask(ecu, QStringLiteral("ATRV"), 30)), 12.5);
+        QVERIFY(rpm(45.5) > 100 && rpm(45.5) < 400);           // started again
+        QCOMPARE(*elm::parseVoltage(ask(ecu, QStringLiteral("ATRV"), 45.5)), 10.2);
+        QVERIFY(rpm(47) > 600);
+        QVERIFY(elm::mode01Payload(ask(ecu, QStringLiteral("010D"), 47), 0x0D));
+    }
+
+    void watchesTheEngine()
+    {
+        using Change = battery::EngineWatch::Change;
+        battery::EngineWatch watch;
+        QCOMPARE(watch.rpm(800), Change::None);                 // running from the start
+        QVERIFY(!watch.off());
+        QCOMPARE(watch.noData(), Change::Stopped);              // the key turned off
+        QVERIFY(watch.off());
+        QCOMPARE(watch.noData(), Change::None);
+        QCOMPARE(watch.rpm(200), Change::None);                 // the starter
+        QVERIFY(watch.off());
+        QCOMPARE(watch.rpm(750), Change::Started);
+        QCOMPARE(watch.rpm(750), Change::None);
+        QCOMPARE(watch.rpm(0), Change::Stopped);                // stalled, ignition on
+        watch.reset();
+        QVERIFY(!watch.off());
+    }
+
     void keepsFaultCodeHistory()
     {
         using namespace dtchistory;

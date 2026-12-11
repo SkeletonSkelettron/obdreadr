@@ -58,6 +58,10 @@ QString SimEcu::vin()
 
 SimEcu::Engine SimEcu::engine(double t) const
 {
+    if (ignitionOff(t))
+        return Engine::Off;
+    if (t >= m_offTo && t < m_offTo + 1)
+        return Engine::Cranking;
     if (t < m_startAt)
         return Engine::Off;
     if (t < m_startAt + 1)
@@ -72,7 +76,7 @@ double SimEcu::running(double t) const
 
 double SimEcu::batteryVolts(double t) const
 {
-    if (m_startAt < -1e8)
+    if (m_startAt < -1e8 && engine(t) == Engine::Running)
         return 14.1;
     switch (engine(t)) {
     case Engine::Off: return 12.5;
@@ -165,6 +169,8 @@ QString SimEcu::obdCommand(const QString &request, double t)
         m_searched = true;
         prefix = QStringLiteral("SEARCHING...\r");
     }
+    if (ignitionOff(t))
+        return prefix + QStringLiteral("NO DATA");
 
     const int mode = cmd.left(2).toInt(nullptr, 16);
     switch (mode) {

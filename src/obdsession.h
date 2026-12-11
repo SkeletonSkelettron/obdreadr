@@ -396,6 +396,8 @@ signals:
     void settingsChanged();
     void backgroundChanged();
     void alertRaised(const QString &title, const QString &text);
+    // The notification's Disconnect button ended the connection.
+    void disconnectedFromNotification();
     void carChanged();
     void carInfoChanged();
 
@@ -493,6 +495,7 @@ private:
     std::optional<battery::Test> m_battery;
     bool m_batteryAuto = false;       // m_battery is the automatic test
     bool m_batteryAutoHeld = false;   // cancelled: not again until the engine runs
+    battery::EngineWatch m_engine;    // while it is off, sensors that do not answer stay
     int m_batteryStep = 0;            // the automatic test lets every third poll through
     double m_batteryCoolant = battery::Record::kUnknownCoolant;
     double m_batteryStartedAt = 0;    // session time the test began
@@ -541,6 +544,8 @@ private:
     // lambdas by the PID (34-3B) they come with, and the sources of those
     // on screen, read as often as the derived ones would be.
     void recordLambda(int pid, const QByteArray &data, double t);
+    // Sensors dropped from the dashboard come back once the engine runs.
+    void restoreSensors();
     int m_torqueRow = -1;
     int m_powerRow = -1;
     QHash<int, int> m_lambdaRows;

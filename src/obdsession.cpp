@@ -98,6 +98,10 @@ ObdSession::ObdSession(QObject *parent)
 {
     m_activeSensors->setSourceModel(m_sensors);
     m_pinnedSensors->setSourceModel(m_sensors);
+    background::onDisconnectRequested([this] {
+        disconnectAdapter();
+        emit disconnectedFromNotification();
+    });
 
     QSettings settings;
     m_windowSeconds = settings.value(QStringLiteral("view/window"), 60).toInt();
@@ -920,6 +924,8 @@ void ObdSession::pollBatteryStep()
         } else if (const auto payload = elm::mode01Payload(reply.lines, quint8(pid))) {
             value = obd::decode(quint8(pid), *payload);
         }
+        if (pid == 0x0C && reply.error == QLatin1String("NO DATA"))
+            m_engine.noData();
         if (value && m_battery) {
             if (row >= 0)
                 recordValue(row, t, *value);
@@ -1583,6 +1589,7 @@ void ObdSession::startPolling()
 {
     m_elm.setVerbose(false);
     m_failStreak = 0;
+    m_engine.reset();
     m_samples = 0;
     m_rateTimer.start();
     startRecording();
@@ -1600,9 +1607,13 @@ void ObdSession::startPolling()
 int ObdSession::pollIntervalMs(const SensorModel::Entry &e) const
 {
     // Sensors on screen as often as the adapter allows (fast ones) or every
-    // second or two; the rest, recorded in the background, less often.
+    // second or two; the rest, recorded in the background, less often. The
+    // fuel meter's count as on screen: read only every 10 s or so behind the
+    // sensors shown when the adapter takes one PID at a time, their gaps
+    // went over FuelMeter's limit and a warm-up's fuel went uncounted
+    // (11 Dec 2026, mass air flow every 13 s).
     const obd::Pace pace = e.pid < 0 ? obd::Pace::Medium : obd::pace(quint8(e.pid));
-    const bool shown = e.shown() || m_focusPids.contains(e.pid) || (m_fuel->onScreen() && m_fuelPids.contains(e.pid))
+    const bool shown = e.shown() || m_focusPids.contains(e.pid) || m_fuelPids.contains(e.pid)
                        || m_shownSources.contains(e.pid);
     switch (pace) {
     case obd::Pace::Fast: return shown ? 100 : 1000;
@@ -1647,8 +1658,8 @@ void ObdSession::pollNext()
         const SensorModel::Entry &e = m_sensors->entry(row);
         if (!e.derived)
             continue;
-        const bool shown = e.shown() || m_focusPids.contains(e.pid) || (m_fuel->onScreen() && m_fuelPids.contains(e.pid));
-        const bool wanted = shown || m_recordAll || m_fuelPids.contains(e.pid) || m_focusPids.contains(e.pid);
+        const bool shown = e.shown() || m_focusPids.contains(e.pid) || m_fuelPids.contains(e.pid);
+        const bool wanted = shown || m_recordAll;
         const QList<int> sources = e.pid == derived::kTorquePid  ? QList<int>{0x62, 0x63}
                                    : e.pid == derived::kPowerPid ? QList<int>{0x62, 0x63, 0x0C}
                                                                  : QList<int>{e.pid + 0x10};
@@ -1857,8 +1868,13 @@ void ObdSession::handlePollReply(int row, const Elm327::Reply &reply)
     }
 
     // A sensor the car stopped answering is dropped from the dashboard;
-    // timeouts and bus errors say nothing about the sensor itself.
+    // timeouts and bus errors say nothing about the sensor itself, and
+    // neither does silence with the engine off: with the ignition off the
+    // ECU answers nothing (on 11 Dec 2026 half a minute of it during a
+    // warm-up dropped vehicle speed for the rest of the drive).
     const bool sensorProblem = reply.error.isEmpty() || reply.error == QLatin1String("NO DATA");
+    if (e.pid == 0x0C && reply.error == QLatin1String("NO DATA"))
+        m_engine.noData();
     if (e.pid == 0x0C && reply.error == QLatin1String("NO DATA") && m_failStreak < 3) {
         // Some cars do not answer engine speed with the engine off; the
         // sensor stays, and the next start gets measured.
@@ -1866,7 +1882,7 @@ void ObdSession::handlePollReply(int row, const Elm327::Reply &reply)
         countFailure(reply.error);
         return;
     }
-    if (sensorProblem && (e.pid >= 0 || e.isCustom()) && ++e.misses >= kMissesBeforeUnavailable) {
+    if (sensorProblem && !m_engine.off() && (e.pid >= 0 || e.isCustom()) && ++e.misses >= kMissesBeforeUnavailable) {
         appendLog(tr("%1: no data, removed from the dashboard").arg(e.series->name()));
         m_sensors->setAvailable(row, false);
         m_fuel->setAvailablePids(availablePids());
@@ -1912,6 +1928,8 @@ void ObdSession::recordValue(int row, double t, double value)
         settings.setValue(QStringLiteral("service/odometerVin"), m_vin);
         emit serviceChanged();
     }
+    if (e.pid == 0x0C && m_engine.rpm(value) == battery::EngineWatch::Change::Started)
+        restoreSensors();
     if (e.pid == 0x0C && !m_battery) {
         if (value < 50)
             startAutoBatteryTest();
@@ -1939,6 +1957,23 @@ void ObdSession::recordValue(int row, double t, double value)
     e.misses = 0;
     m_failStreak = 0;
     ++m_samples;
+}
+
+void ObdSession::restoreSensors()
+{
+    QStringList names;
+    for (int row = 0; row < m_sensors->size(); ++row) {
+        SensorModel::Entry &e = m_sensors->entry(row);
+        if (e.available || e.misses < kMissesBeforeUnavailable)
+            continue;
+        e.misses = 0;
+        m_sensors->setAvailable(row, true);
+        names << e.series->name();
+    }
+    if (names.isEmpty())
+        return;
+    m_fuel->setAvailablePids(availablePids());
+    appendLog(tr("Engine running, back on the dashboard: %1").arg(names.join(QStringLiteral(", "))));
 }
 
 void ObdSession::recordLambda(int pid, const QByteArray &data, double t)
@@ -2774,6 +2809,7 @@ void ObdSession::startService()
     m_serviceOn = true;
     m_serviceText = m_statusText;
     m_serviceLocation = m_gps != nullptr;
+    background::setDisconnectLabel(tr("Disconnect"));
     background::start(tr("OBD Reader · %1").arg(m_connectionName), m_serviceText, m_serviceLocation);
     m_serviceTimer.start();
 }
@@ -2797,6 +2833,7 @@ void ObdSession::updateService()
     if (text == m_serviceText)
         return;
     m_serviceText = text;
+    background::setDisconnectLabel(tr("Disconnect")); // the language may have changed
     background::update(tr("OBD Reader · %1").arg(m_connectionName), text);
 }
 
