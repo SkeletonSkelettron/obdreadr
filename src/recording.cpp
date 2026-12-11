@@ -1,5 +1,6 @@
 #include "recording.h"
 
+#include "battery.h"
 #include "drivestyle.h"
 #include "derived.h"
 #include "gps.h"
@@ -96,6 +97,42 @@ double mean(const std::vector<double> &v)
     return v.empty() ? 0 : sum / double(v.size());
 }
 
+double median(std::vector<double> v)
+{
+    if (v.empty())
+        return -1;
+    std::sort(v.begin(), v.end());
+    return v[v.size() / 2];
+}
+
+// The app's automatic battery test, replayed: from the first engine speed
+// under 50 rpm, the first start after it (the adapter's voltage, as there).
+std::optional<battery::Test> batteryAtStart(const Column *volts, const Column *rpm)
+{
+    if (!volts || !rpm)
+        return std::nullopt;
+    const auto off = std::find_if(rpm->points.begin(), rpm->points.end(),
+                                  [](const Point &p) { return p.v < battery::Test::kCrankRpm; });
+    if (off == rpm->points.end())
+        return std::nullopt;
+    battery::Test test(off->t, true);
+    auto v = std::lower_bound(volts->points.begin(), volts->points.end(), off->t,
+                              [](const Point &p, double time) { return p.t < time; });
+    auto r = off;
+    while (test.phase() != battery::Phase::Done && (v != volts->points.end() || r != rpm->points.end())) {
+        if (r == rpm->points.end() || (v != volts->points.end() && v->t < r->t)) {
+            test.addVolts(v->t, v->v);
+            ++v;
+        } else {
+            test.addRpm(r->t, r->v);
+            ++r;
+        }
+    }
+    if (!test.engineStarted())
+        return std::nullopt;
+    return test;
+}
+
 } // namespace
 
 std::optional<Data> parse(const QByteArray &csv, QString *error)
@@ -183,6 +220,17 @@ QList<QPair<QString, QString>> summarize(const Data &data, const FuelSettings &s
                                : QCoreApplication::translate("Recording", "%n gap(s), %1 without data", nullptr, gaps)
                                      .arg(duration(missing)));
 
+    // Readings from the car and the adapter: how fast the polling went.
+    qint64 readings = 0;
+    for (const Column &c : data.columns) {
+        if (!gps::isPosition(c.pid) && c.pid != gps::kSpeedPid && c.pid != derived::kTorquePid && c.pid != derived::kPowerPid)
+            readings += qint64(c.points.size());
+    }
+    const double span = data.lastTime - data.firstTime;
+    out << qMakePair(QCoreApplication::translate("Recording", "Readings"),
+                     span >= 1 ? QCoreApplication::translate("Recording", "%1 (%2 a second)").arg(readings).arg(num(readings / span, 1))
+                               : QString::number(readings));
+
     const Column *speed = column(data, 0x0D);
     const Column *rpm = column(data, 0x0C);
     const Column *coolant = column(data, 0x05);
@@ -194,6 +242,20 @@ QList<QPair<QString, QString>> summarize(const Data &data, const FuelSettings &s
         for (const Point &p : speed->points)
             km += integrator.add(p.t, p.v).area / 3600.0;
         out << qMakePair(QCoreApplication::translate("Recording", "Distance"), num(km, km < 10 ? 2 : 1) + QStringLiteral(" km"));
+
+        // Time on the move (either end of a stretch above 0), and the
+        // average speed over it.
+        double moving = 0;
+        for (size_t i = 1; i < speed->points.size(); ++i) {
+            const Point &a = speed->points[i - 1];
+            const Point &b = speed->points[i];
+            if (b.t - a.t <= 10 && (a.v > 0 || b.v > 0))
+                moving += b.t - a.t;
+        }
+        out << qMakePair(QCoreApplication::translate("Recording", "Time moving"), duration(moving));
+        if (moving >= 60)
+            out << qMakePair(QCoreApplication::translate("Recording", "Average speed while moving"),
+                             num(km / (moving / 3600), 1) + QStringLiteral(" km/h"));
     }
 
     // The phone's GPS: its own distance, and how far the car's speed is
@@ -226,6 +288,17 @@ QList<QPair<QString, QString>> summarize(const Data &data, const FuelSettings &s
                              (percent >= 0 ? QStringLiteral("+") : QString()) + num(percent, 1) + QStringLiteral(" %"));
         }
     }
+    if (const Column *altitude = column(data, gps::kAltitudePid)) {
+        double lo = altitude->points.front().v;
+        double hi = lo;
+        for (const Point &p : altitude->points) {
+            lo = std::min(lo, p.v);
+            hi = std::max(hi, p.v);
+        }
+        out << qMakePair(QCoreApplication::translate("Recording", "Altitude"),
+                         QStringLiteral("%1 → %2 m (%3–%4)")
+                             .arg(num(altitude->points.front().v, 0), num(altitude->points.back().v, 0), num(lo, 0), num(hi, 0)));
+    }
 
     // Fuel, the same way as the Fuel tab with the current settings.
     QSet<int> pids;
@@ -249,6 +322,16 @@ QList<QPair<QString, QString>> summarize(const Data &data, const FuelSettings &s
         liters += rate.add(t, std::max(0.0, litersPerHour)).area / 3600.0;
         rates.push_back({t, std::max(0.0, litersPerHour)});
     };
+    // How long the fuel was cut off: from each cut-off reading to the next.
+    double cutSeconds = 0;
+    std::optional<Point> lastCut; // t, and 1 while cut off
+    const auto cutAt = [&](double t) {
+        const bool now = cut(t);
+        if (lastCut && lastCut->v > 0 && t - lastCut->t <= 10)
+            cutSeconds += t - lastCut->t;
+        lastCut = Point{t, now ? 1.0 : 0.0};
+        return now;
+    };
     switch (method) {
     case fuel::Method::FuelRate:
         for (const Point &p : column(data, 0x5E)->points)
@@ -257,7 +340,7 @@ QList<QPair<QString, QString>> summarize(const Data &data, const FuelSettings &s
     case fuel::Method::Maf: {
         const Column *lambda = column(data, 0x44);
         for (const Point &p : column(data, 0x10)->points)
-            addRate(p.t, cut(p.t) ? 0 : fuel::litersPerHour(p.v, settings.kind, at(lambda, p.t, 3).value_or(1.0)));
+            addRate(p.t, cutAt(p.t) ? 0 : fuel::litersPerHour(p.v, settings.kind, at(lambda, p.t, 3).value_or(1.0)));
         break;
     }
     case fuel::Method::SpeedDensity: {
@@ -267,7 +350,7 @@ QList<QPair<QString, QString>> summarize(const Data &data, const FuelSettings &s
             if (!r)
                 continue;
             const double air = fuel::speedDensityAir(p.v, *r, at(intake, p.t, 60).value_or(25.0), settings.engineLiters);
-            addRate(p.t, cut(p.t) ? 0 : fuel::litersPerHour(air, settings.kind));
+            addRate(p.t, cutAt(p.t) ? 0 : fuel::litersPerHour(air, settings.kind));
         }
         break;
     }
@@ -281,6 +364,22 @@ QList<QPair<QString, QString>> summarize(const Data &data, const FuelSettings &s
             out << qMakePair(QCoreApplication::translate("Recording", "Average"), num(liters / km * 100, 1) + QStringLiteral(" L/100 km"));
         if (settings.price > 0)
             out << qMakePair(QCoreApplication::translate("Recording", "Cost"), num(liters * settings.price, 2) + QStringLiteral(" ₾"));
+        if (cutOff.signal != fuel::CutSignal::None && method != fuel::Method::FuelRate)
+            out << qMakePair(QCoreApplication::translate("Recording", "Coasting with the fuel cut off"), duration(cutSeconds));
+    }
+    // The tank level sloshes: the middle reading of the first and of the
+    // last three minutes.
+    if (const Column *tank = column(data, 0x2F); tank && tank->points.size() >= 2) {
+        std::vector<double> first;
+        std::vector<double> last;
+        for (const Point &p : tank->points) {
+            if (p.t <= tank->points.front().t + 180)
+                first.push_back(p.v);
+            if (p.t >= tank->points.back().t - 180)
+                last.push_back(p.v);
+        }
+        out << qMakePair(QCoreApplication::translate("Recording", "Fuel tank level"),
+                         QStringLiteral("%1 → %2 %").arg(num(median(first), 1), num(median(last), 1)));
     }
 
     // Driving style, the same way as each drive in the Fuel tab.
@@ -331,8 +430,10 @@ QList<QPair<QString, QString>> summarize(const Data &data, const FuelSettings &s
         out << qMakePair(QCoreApplication::translate("Recording", "Top speed"), num(highest(speed), 0) + QStringLiteral(" km/h"));
     if (rpm)
         out << qMakePair(QCoreApplication::translate("Recording", "Highest engine speed"), num(highest(rpm), 0) + QStringLiteral(" rpm"));
-    if (coolant)
+    if (coolant) {
+        out << qMakePair(QCoreApplication::translate("Recording", "Coolant at the start"), num(coolant->points.front().v, 0) + QStringLiteral(" °C"));
         out << qMakePair(QCoreApplication::translate("Recording", "Highest coolant temperature"), num(highest(coolant), 0) + QStringLiteral(" °C"));
+    }
 
     const Column *volts = column(data, 0x42);
     if (!volts)
@@ -345,6 +446,15 @@ QList<QPair<QString, QString>> summarize(const Data &data, const FuelSettings &s
             hi = std::max(hi, p.v);
         }
         out << qMakePair(QCoreApplication::translate("Recording", "Voltage"), QStringLiteral("%1–%2 V").arg(num(lo, 1), num(hi, 1)));
+    }
+    if (const auto test = batteryAtStart(column(data, -1), rpm)) {
+        const auto volts = [](double v) { return num(v, 1) + QStringLiteral(" V"); };
+        if (test->rest() >= 0)
+            out << qMakePair(QCoreApplication::translate("Recording", "Battery before the start"), volts(test->rest()));
+        if (test->cranking() >= 0)
+            out << qMakePair(QCoreApplication::translate("Recording", "Battery while cranking"), volts(test->cranking()));
+        if (test->charging() >= 0)
+            out << qMakePair(QCoreApplication::translate("Recording", "Charging after the start"), volts(test->charging()));
     }
 
     // Warm idle and fuel trim, as in the health checks.

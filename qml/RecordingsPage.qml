@@ -8,7 +8,8 @@ import QtQuick.Dialogs
 import QtQuick.Layouts
 import ObdReadr
 
-// The saved sensor recordings (CSV), to export for analysis on a computer.
+// The saved sensor recordings (CSV): to open, sum up (Statistics) or
+// export for analysis on a computer.
 Page {
     id: page
 
@@ -116,57 +117,157 @@ Page {
             width: list.width - 24
             padding: 12
 
-            RowLayout {
+            ColumnLayout {
                 anchors.fill: parent
+                spacing: 0
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 2
+
+                        // Tap the recording to see it.
+                        TapHandler {
+                            onTapped: page.viewRequested(item.modelData.path)
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            elide: Text.ElideRight
+                            font.weight: Font.Medium
+                            color: Theme.info
+                            text: item.modelData.title
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            elide: Text.ElideRight
+                            font.pixelSize: 12
+                            opacity: 0.7
+                            text: item.modelData.details
+                        }
+                        Label {
+                            visible: item.modelData.current
+                            font.pixelSize: 12
+                            color: Theme.bad
+                            text: qsTr("● Recording now")
+                        }
+                    }
+                    ToolButton {
+                        Layout.alignment: Qt.AlignTop
+                        enabled: !item.modelData.current
+                        text: "✕"
+                        onClicked: {
+                            deleteDialog.path = item.modelData.path
+                            deleteDialog.name = item.modelData.title
+                            deleteDialog.open()
+                        }
+                    }
+                }
+
+                // In a row of their own: the translated labels are long.
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    Item {
+                        Layout.fillWidth: true
+                    }
+                    Button {
+                        flat: true
+                        text: qsTr("Statistics")
+                        onClicked: {
+                            statsDialog.title = item.modelData.title
+                            stats.load(item.modelData.path)
+                            statsDialog.open()
+                        }
+                    }
+                    Button {
+                        flat: true
+                        text: qsTr("Export")
+                        onClicked: {
+                            page.message = ""
+                            saveDialog.source = item.modelData.path
+                            saveDialog.selectedFile = saveDialog.currentFolder + "/" + item.modelData.fileName
+                            saveDialog.open()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    RecordingSummary {
+        id: stats
+    }
+
+    // What can be worked out from a recording alone, without opening it.
+    Dialog {
+        id: statsDialog
+        Material.background: Theme.card
+
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(page.width - 24, 480)
+        // As tall as the list, up to the page; worked out here, since the
+        // list fills the dialog and gives it no height of its own.
+        height: Math.min(page.height - 48, statsColumn.implicitHeight + topPadding + bottomPadding
+                         + implicitHeaderHeight + implicitFooterHeight + 2 * spacing)
+        modal: true
+        footer: ConfirmButtons {
+            showAccept: false
+            rejectText: qsTr("Close")
+        }
+
+        Flickable {
+            id: statsFlick
+            anchors.fill: parent
+            clip: true
+            contentWidth: width
+            contentHeight: statsColumn.implicitHeight
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollIndicator.vertical: ScrollIndicator {}
+
+            ColumnLayout {
+                id: statsColumn
+                width: statsFlick.width
                 spacing: 8
 
-                ColumnLayout {
+                BusyIndicator {
+                    Layout.alignment: Qt.AlignHCenter
+                    visible: stats.loading
+                    running: stats.loading
+                }
+                Label {
                     Layout.fillWidth: true
-                    spacing: 2
-
-                    // Tap the recording to see it.
-                    TapHandler {
-                        onTapped: page.viewRequested(item.modelData.path)
-                    }
-
-                    Label {
-                        Layout.fillWidth: true
-                        elide: Text.ElideRight
-                        font.weight: Font.Medium
-                        color: Theme.info
-                        text: item.modelData.title
-                    }
-                    Label {
-                        Layout.fillWidth: true
-                        elide: Text.ElideRight
-                        font.pixelSize: 12
-                        opacity: 0.7
-                        text: item.modelData.details
-                    }
-                    Label {
-                        visible: item.modelData.current
-                        font.pixelSize: 12
-                        color: Theme.bad
-                        text: qsTr("● Recording now")
-                    }
+                    visible: stats.error !== ""
+                    wrapMode: Text.Wrap
+                    color: Theme.bad
+                    text: stats.error
                 }
-                Button {
-                    flat: true
-                    text: qsTr("Export")
-                    onClicked: {
-                        page.message = ""
-                        saveDialog.source = item.modelData.path
-                        saveDialog.selectedFile = saveDialog.currentFolder + "/" + item.modelData.fileName
-                        saveDialog.open()
-                    }
-                }
-                ToolButton {
-                    enabled: !item.modelData.current
-                    text: "✕"
-                    onClicked: {
-                        deleteDialog.path = item.modelData.path
-                        deleteDialog.name = item.modelData.title
-                        deleteDialog.open()
+                Repeater {
+                    model: stats.summary
+                    delegate: RowLayout {
+                        id: row
+                        required property var modelData
+                        Layout.fillWidth: true
+                        spacing: 12
+                        Label {
+                            Layout.fillWidth: true
+                            wrapMode: Text.Wrap
+                            opacity: 0.7
+                            text: row.modelData.label
+                        }
+                        Label {
+                            Layout.maximumWidth: statsFlick.width * 0.55
+                            horizontalAlignment: Text.AlignRight
+                            wrapMode: Text.Wrap
+                            font.weight: Font.Medium
+                            color: Theme.info
+                            text: row.modelData.value
+                        }
                     }
                 }
             }

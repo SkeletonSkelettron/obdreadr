@@ -9,10 +9,36 @@
 #include <QCoreApplication>
 #include <QFile>
 #include <QLocale>
+#include <QPointer>
 #include <QSettings>
+#include <QThreadPool>
 
 #include <algorithm>
 #include <limits>
+
+namespace {
+
+// The summary uses the fuel settings of the Fuel tab.
+recording::FuelSettings fuelSettings()
+{
+    const QSettings settings;
+    recording::FuelSettings fuel;
+    fuel.kind = fuel::Kind(std::clamp(settings.value(QStringLiteral("fuel/type"), 0).toInt(), 0, 2));
+    fuel.engineLiters = settings.value(QStringLiteral("fuel/engineLiters"), 1.6).toDouble();
+    fuel.correction = settings.value(QStringLiteral("fuel/correction"), 100).toInt() / 100.0;
+    fuel.price = settings.value(QStringLiteral("fuel/price"), 0.0).toDouble();
+    return fuel;
+}
+
+QVariantList toVariant(const QList<QPair<QString, QString>> &summary)
+{
+    QVariantList list;
+    for (const auto &item : summary)
+        list << QVariantMap{{QStringLiteral("label"), item.first}, {QStringLiteral("value"), item.second}};
+    return list;
+}
+
+} // namespace
 
 RecordingViewer::RecordingViewer(QObject *parent)
     : QObject(parent)
@@ -84,16 +110,45 @@ void RecordingViewer::load()
         m_series << series;
     }
 
-    // The summary uses the fuel settings of the Fuel tab.
-    const QSettings settings;
-    recording::FuelSettings fuel;
-    fuel.kind = fuel::Kind(std::clamp(settings.value(QStringLiteral("fuel/type"), 0).toInt(), 0, 2));
-    fuel.engineLiters = settings.value(QStringLiteral("fuel/engineLiters"), 1.6).toDouble();
-    fuel.correction = settings.value(QStringLiteral("fuel/correction"), 100).toInt() / 100.0;
-    fuel.price = settings.value(QStringLiteral("fuel/price"), 0.0).toDouble();
-    for (const auto &item : recording::summarize(*data, fuel))
-        m_summary << QVariantMap{{QStringLiteral("label"), item.first}, {QStringLiteral("value"), item.second}};
+    m_summary = toVariant(recording::summarize(*data, fuelSettings()));
 
     m_loaded = true;
     emit loadedChanged();
+}
+
+RecordingSummary::RecordingSummary(QObject *parent)
+    : QObject(parent)
+{
+}
+
+void RecordingSummary::load(const QString &path)
+{
+    const std::uint64_t generation = ++m_generation;
+    m_loading = true;
+    m_error.clear();
+    m_summary.clear();
+    emit summaryChanged();
+
+    const recording::FuelSettings fuel = fuelSettings();
+    QPointer<RecordingSummary> self(this);
+    QThreadPool::globalInstance()->start([self, generation, path, fuel] {
+        QString error;
+        QList<QPair<QString, QString>> summary;
+        QFile file(path);
+        if (!file.open(QIODevice::ReadOnly)) {
+            error = RecordingViewer::tr("Cannot open the recording: %1").arg(file.errorString());
+        } else if (const std::optional<recording::Data> data = recording::parse(file.readAll(), &error)) {
+            summary = recording::summarize(*data, fuel);
+        }
+        // Back on the UI thread, where the object may be gone or loading
+        // another recording by then.
+        QMetaObject::invokeMethod(QCoreApplication::instance(), [self, generation, error, summary] {
+            if (!self || self->m_generation != generation)
+                return;
+            self->m_loading = false;
+            self->m_error = error;
+            self->m_summary = toVariant(summary);
+            emit self->summaryChanged();
+        }, Qt::QueuedConnection);
+    });
 }

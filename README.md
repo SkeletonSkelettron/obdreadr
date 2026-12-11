@@ -75,11 +75,16 @@ car through an ELM327 OBD-II adapter and draws it as scrolling charts.
     it fails; a weak one raises an alert.
   - **Tests**: the car's own measurements (mode 06, CAN cars) against the
     limits at which it would set a code, and misfire counts per cylinder.
-- **Recordings in the app**: tap a recording to see its summary (duration,
-  distance, fuel and cost, idling, harsh accelerations and brakings, time
-  over 120 km/h, top speed and engine speed, highest coolant temperature,
-  voltage range, warm idle, fuel trim, gaps, distance by GPS and the car's
-  speed against the GPS) and a chart of every sensor over the whole drive.
+- **Recordings in the app**: tap a recording to see its summary and a
+  chart of every sensor over the whole drive, or tap **Statistics** for the
+  summary alone: duration, gaps, readings per second, distance, time moving
+  and the average speed over it, distance by GPS and the car's speed
+  against the GPS, altitude, fuel, average and cost, coasting with the fuel
+  cut off, tank level at the start and the end, idling, harsh
+  accelerations and brakings, time over 120 km/h, top speed and engine
+  speed, coolant temperature at the start and the highest, voltage range,
+  the battery at the start (resting, cranking, charging), warm idle and
+  fuel trim.
 - **Recordings for a computer.** Every connection is saved as a CSV file
   (a time column, a timestamp column and one column per sensor, one row per
   reading). ⋮ → Recordings exports a file through Android's save dialog, to

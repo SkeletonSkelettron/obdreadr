@@ -1006,4 +1006,16 @@ T = {
         "მისი სერვისის შეხსენებები, საწვავის მონაცემები და აკუმულატორის ტესტები წაიშლება. თუ ისევ დაუკავშირდებით, ყველაფერი თავიდან დაიწყება.",
     "This adapter took up to %1 sensors per request before; starting from that":
         "ეს ადაპტერი წინათ ერთ მოთხოვნაში %1 სენსორამდე იღებდა; ვიწყებ აქედან",
+    # Recording statistics (11 Dec 2026)
+    "Statistics": "სტატისტიკა",
+    "Readings": "მონაცემები",
+    "%1 (%2 a second)": "%1 (%2 წამში)",
+    "Time moving": "მოძრაობის დრო",
+    "Average speed while moving": "საშუალო სიჩქარე მოძრაობისას",
+    "Altitude": "სიმაღლე",
+    "Coasting with the fuel cut off": "გორვა საწვავის მიწოდების გარეშე",
+    "Coolant at the start": "გამაგრილებელი დასაწყისში",
+    "Battery before the start": "აკუმულატორი დაქოქვამდე",
+    "Battery while cranking": "აკუმულატორი დაქოქვისას",
+    "Charging after the start": "დამუხტვა დაქოქვის შემდეგ",
 }

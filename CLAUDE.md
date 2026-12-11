@@ -358,6 +358,17 @@ Things worth knowing before changing them:
   (the Fuel tab's settings). Columns map back to PIDs by their English
   names (`obd::pidByName`), so `startRecording` writes the table names, not
   translated ones. Charts on that page set `endTime` (fixed right edge).
+  The list's **Statistics** button opens a dialog with the same summary
+  from `RecordingSummary` (QML type, `load(path)`), which parses and sums
+  up on a `QThreadPool` thread with no series (a 13 MB recording: ~120 ms
+  on the desktop) and reloads each time, so the recording being written
+  shows what it has so far. Since 11 Dec 2026 the summary also has
+  readings per second, time moving and the average speed over it,
+  altitude (GPS), time with the fuel cut off, the tank level (middle
+  reading of the first and the last three minutes, since it sloshes),
+  coolant at the start, and the battery at the first start, replayed
+  through `battery::Test` from the first engine speed under 50 rpm with
+  the adapter's voltage, as the automatic test measures it.
 - **Battery test.** `startBatteryTest()` creates a `battery::Test`
   (`src/battery.*`: phases resting 3 s → crank → running → done 10 s after
   the start once a charging voltage (5 s after the start or later) was

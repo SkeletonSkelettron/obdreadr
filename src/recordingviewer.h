@@ -6,6 +6,8 @@
 #include <QVariantList>
 #include <QtQml/qqmlregistration.h>
 
+#include <cstdint>
+
 class SensorSeries;
 
 // Opens a recording for the recording page: one series per sensor with
@@ -52,5 +54,39 @@ private:
     QList<QObject *> m_series;
     double m_startTime = 0;
     double m_endTime = 0;
+    QVariantList m_summary;
+};
+
+// Only the summary of a recording, for the Statistics button of the
+// recording list: worked out off the UI thread (a long recording takes a
+// moment to read), with no series for charts.
+class RecordingSummary : public QObject
+{
+    Q_OBJECT
+    QML_ELEMENT
+
+    Q_PROPERTY(bool loading READ loading NOTIFY summaryChanged)
+    Q_PROPERTY(QString error READ error NOTIFY summaryChanged)
+    Q_PROPERTY(QVariantList summary READ summary NOTIFY summaryChanged)
+
+public:
+    explicit RecordingSummary(QObject *parent = nullptr);
+
+    // Reads the file again each time, so a recording still being written
+    // shows what it has so far.
+    Q_INVOKABLE void load(const QString &path);
+
+    bool loading() const { return m_loading; }
+    QString error() const { return m_error; }
+    // [{label, value}]
+    QVariantList summary() const { return m_summary; }
+
+signals:
+    void summaryChanged();
+
+private:
+    std::uint64_t m_generation = 0;
+    bool m_loading = false;
+    QString m_error;
     QVariantList m_summary;
 };

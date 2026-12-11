@@ -577,6 +577,87 @@ private slots:
         QCOMPARE(value(QStringLiteral("Car's speed against GPS")), QStringLiteral("+5.0 %"));
     }
 
+    void summarizesTheDrive()
+    {
+        // Connected with the engine off, started at 3.2 s, ten minutes at
+        // 60 km/h with a minute of coasting on a cut-off, a minute standing.
+        const QStringList columns = {QStringLiteral("Battery voltage (adapter) [V]"), QStringLiteral("Engine speed [rpm]"),
+                                     QStringLiteral("Vehicle speed [km/h]"), QStringLiteral("Mass air flow [g/s]"),
+                                     QStringLiteral("O2 sensor 1 lambda [λ]"), QStringLiteral("Coolant temperature [°C]"),
+                                     QStringLiteral("Fuel tank level [%]"), QStringLiteral("Altitude [m]")};
+        struct Reading {
+            double t;
+            int column;
+            double v;
+        };
+        std::vector<Reading> readings;
+        for (int i = 0; i < 8; ++i) { // resting: engine speed and voltage in turn
+            readings.push_back({i * 0.4, 1, 0});
+            readings.push_back({i * 0.4 + 0.2, 0, 12.5});
+        }
+        readings.push_back({3.0, 0, 12.4}); // after the last 0 rpm: the starter's already
+        readings.push_back({3.2, 1, 150});
+        readings.push_back({3.4, 0, 10.8});
+        readings.push_back({3.6, 1, 900});
+        for (int i = 0; i <= 8; ++i)
+            readings.push_back({9.0 + i * 0.5, 0, 14.4});
+        for (int t = 0; t <= 680; ++t) {
+            const bool moving = t >= 20 && t < 620;
+            readings.push_back({t + 0.1, 2, moving ? 60.0 : 0.0});
+            if (t >= 20) {
+                readings.push_back({t + 0.2, 1, moving ? 1500.0 : 800.0});
+                readings.push_back({t + 0.3, 4, t >= 300 && t < 360 ? 1.375 : 1.0});
+                readings.push_back({t + 0.4, 3, 10});
+            }
+            if (t % 10 == 0) {
+                readings.push_back({t + 0.5, 5, 60 + t / 680.0 * 30});
+                // The level sloshes around 50 % at first and 40 % at the end.
+                readings.push_back({t + 0.6, 6, (t < 340 ? 50.0 : 40.0) + (t % 30 == 0 ? 1 : t % 30 == 10 ? -1 : 0)});
+                readings.push_back({t + 0.7, 7, t == 100 ? 480 : t == 600 ? 720 : 500 + t / 680.0 * 200});
+            }
+        }
+        std::stable_sort(readings.begin(), readings.end(), [](const Reading &a, const Reading &b) { return a.t < b.t; });
+        QByteArray csv = "time_s,timestamp";
+        for (const QString &c : columns)
+            csv += ",\"" + c.toUtf8() + "\"";
+        csv += "\n";
+        for (const Reading &r : readings) {
+            csv += QByteArray::number(r.t, 'f', 3) + ",2026-12-11 17:52:40.000";
+            for (int i = 0; i < int(columns.size()); ++i)
+                csv += "," + (i == r.column ? QByteArray::number(r.v) : QByteArray());
+            csv += "\n";
+        }
+        const auto data = recording::parse(csv);
+        QVERIFY(data);
+        QHash<QString, QString> summary;
+        for (const auto &item : recording::summarize(*data, {}))
+            summary.insert(item.first, item.second);
+        QCOMPARE(summary.value(QStringLiteral("Distance")), QStringLiteral("10.0 km"));
+        QCOMPARE(summary.value(QStringLiteral("Time moving")), QStringLiteral("0:10:01"));
+        QCOMPARE(summary.value(QStringLiteral("Average speed while moving")), QStringLiteral("59.9 km/h"));
+        QCOMPARE(summary.value(QStringLiteral("Coasting with the fuel cut off")), QStringLiteral("0:01:00"));
+        QCOMPARE(summary.value(QStringLiteral("Fuel tank level")), QStringLiteral("50.0 → 40.0 %"));
+        QCOMPARE(summary.value(QStringLiteral("Altitude")), QStringLiteral("500 → 700 m (480–720)"));
+        QCOMPARE(summary.value(QStringLiteral("Coolant at the start")), QStringLiteral("60 °C"));
+        QCOMPARE(summary.value(QStringLiteral("Battery before the start")), QStringLiteral("12.5 V"));
+        QCOMPARE(summary.value(QStringLiteral("Battery while cranking")), QStringLiteral("10.8 V"));
+        QCOMPARE(summary.value(QStringLiteral("Charging after the start")), QStringLiteral("14.4 V"));
+        // The position (altitude here) is no reading from the car.
+        const auto fromCar = std::count_if(readings.begin(), readings.end(), [](const Reading &r) { return r.column != 7; });
+        QCOMPARE(summary.value(QStringLiteral("Readings")),
+                 QStringLiteral("%1 (%2 a second)").arg(fromCar).arg(QLocale::c().toString(fromCar / (data->lastTime - data->firstTime), 'f', 1)));
+
+        // Running from the first reading: no start to measure.
+        const QByteArray running = "time_s,timestamp,\"Battery voltage (adapter) [V]\",\"Engine speed [rpm]\"\n"
+                                   "0.000,2026-12-11 17:52:40.000,14.2,\n"
+                                   "0.200,2026-12-11 17:52:40.200,,780\n"
+                                   "0.400,2026-12-11 17:52:40.400,14.3,\n";
+        const auto warm = recording::parse(running);
+        QVERIFY(warm);
+        for (const auto &item : recording::summarize(*warm, {}))
+            QVERIFY(!item.first.startsWith(QStringLiteral("Battery")));
+    }
+
     void keepsNewestRecordings()
     {
         QTemporaryDir dir;

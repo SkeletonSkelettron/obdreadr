@@ -46,10 +46,13 @@ struct FuelSettings {
     double price = 0;          // lari per litre, 0 for no cost
 };
 
-// Label and value pairs: duration, gaps, distance, fuel, average and cost,
-// top speed and engine speed, highest coolant temperature, voltage range,
-// warm idle speed and average fuel trim, GPS distance and the car's speed
-// against the GPS, as far as the recording has them.
+// Label and value pairs: duration, gaps, readings per second, distance,
+// time moving and the average speed over it, GPS distance and the car's
+// speed against the GPS, altitude, fuel, average and cost, time with the
+// fuel cut off, tank level, driving style, top speed and engine speed,
+// coolant temperature at the start and highest, voltage range, the battery
+// at the first start (as the automatic battery test measures it), warm
+// idle speed and average fuel trim, as far as the recording has them.
 QList<QPair<QString, QString>> summarize(const Data &data, const FuelSettings &settings);
 
 } // namespace recording

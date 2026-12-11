@@ -2992,8 +2992,24 @@ Switch the engine off and leave the ignition on.</source>
         </translation>
     </message>
     <message>
+        <source>Readings</source>
+        <translation>მონაცემები</translation>
+    </message>
+    <message>
+        <source>%1 (%2 a second)</source>
+        <translation>%1 (%2 წამში)</translation>
+    </message>
+    <message>
         <source>Distance</source>
         <translation>მანძილი</translation>
+    </message>
+    <message>
+        <source>Time moving</source>
+        <translation>მოძრაობის დრო</translation>
+    </message>
+    <message>
+        <source>Average speed while moving</source>
+        <translation>საშუალო სიჩქარე მოძრაობისას</translation>
     </message>
     <message>
         <source>Distance by GPS</source>
@@ -3002,6 +3018,10 @@ Switch the engine off and leave the ignition on.</source>
     <message>
         <source>Car&apos;s speed against GPS</source>
         <translation>მანქანის სიჩქარე GPS-თან შედარებით</translation>
+    </message>
+    <message>
+        <source>Altitude</source>
+        <translation>სიმაღლე</translation>
     </message>
     <message>
         <source>Fuel</source>
@@ -3014,6 +3034,14 @@ Switch the engine off and leave the ignition on.</source>
     <message>
         <source>Cost</source>
         <translation>ღირებულება</translation>
+    </message>
+    <message>
+        <source>Coasting with the fuel cut off</source>
+        <translation>გორვა საწვავის მიწოდების გარეშე</translation>
+    </message>
+    <message>
+        <source>Fuel tank level</source>
+        <translation>საწვავის დონე</translation>
     </message>
     <message>
         <source>Idling</source>
@@ -3040,12 +3068,28 @@ Switch the engine off and leave the ignition on.</source>
         <translation>მაქსიმალური ბრუნები</translation>
     </message>
     <message>
+        <source>Coolant at the start</source>
+        <translation>გამაგრილებელი დასაწყისში</translation>
+    </message>
+    <message>
         <source>Highest coolant temperature</source>
         <translation>გამაგრილებლის მაქსიმალური ტემპერატურა</translation>
     </message>
     <message>
         <source>Voltage</source>
         <translation>ძაბვა</translation>
+    </message>
+    <message>
+        <source>Battery before the start</source>
+        <translation>აკუმულატორი დაქოქვამდე</translation>
+    </message>
+    <message>
+        <source>Battery while cranking</source>
+        <translation>აკუმულატორი დაქოქვისას</translation>
+    </message>
+    <message>
+        <source>Charging after the start</source>
+        <translation>დამუხტვა დაქოქვის შემდეგ</translation>
     </message>
     <message>
         <source>Warm idle</source>
@@ -3101,8 +3145,16 @@ Switch the engine off and leave the ignition on.</source>
         <translation>● ახლა იწერება</translation>
     </message>
     <message>
+        <source>Statistics</source>
+        <translation>სტატისტიკა</translation>
+    </message>
+    <message>
         <source>Export</source>
         <translation>გადატანა</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>დახურვა</translation>
     </message>
     <message>
         <source>Export recording</source>
