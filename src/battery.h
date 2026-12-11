@@ -68,6 +68,8 @@ private:
     double m_crankMin = -1;
     double m_startedAt = -1;
     bool m_wasRunning = false;
+    double m_lastRestAt = -1; // the latest resting voltage
+    double m_quietAt = -1;    // the latest engine speed under kCrankRpm
 };
 
 // One measured start (or a resting voltage alone, when the engine was not
@@ -109,10 +111,13 @@ public:
     Change rpm(double value);
     Change noData();
     bool off() const { return m_off; }
-    void reset() { m_off = false; }
+    // The engine ran (above Test::kStartRpm) since the reset.
+    bool ran() const { return m_ran; }
+    void reset() { m_off = m_ran = false; }
 
 private:
     bool m_off = false;
+    bool m_ran = false;
 };
 
 } // namespace battery

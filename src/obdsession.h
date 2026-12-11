@@ -438,6 +438,7 @@ private:
     void rememberConnection(const QString &kind);
     obd::Batching::Limits rememberedBatching() const;
     void rememberBatching(bool keep);
+    void batchingStepped(obd::Batching::Step step);
     void deliver(const QList<alerts::Alert> &raised);
     void pollCheckEngine();
     int rowOfPid(int pid) const;

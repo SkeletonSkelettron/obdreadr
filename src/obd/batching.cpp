@@ -1,6 +1,7 @@
 #include "batching.h"
 
 #include <algorithm>
+#include <utility>
 
 namespace obd {
 
@@ -13,6 +14,7 @@ void Batching::start(bool on, Limits from)
     m_failures = 0;
     m_failedPids = 0;
     m_lowered = false;
+    m_unconfirmed = 0;
 }
 
 Batching::Step Batching::failed(int pids)
@@ -47,6 +49,18 @@ bool Batching::answered(int pids)
         return false;
     m_lowered = false;
     return true;
+}
+
+void Batching::noData(int pids)
+{
+    if (on())
+        m_unconfirmed = pids;
+}
+
+Batching::Step Batching::single(bool answered)
+{
+    const int pids = std::exchange(m_unconfirmed, 0);
+    return answered && pids > 0 ? failed(pids) : Step::None;
 }
 
 } // namespace obd

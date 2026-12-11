@@ -1149,8 +1149,12 @@ void ObdSession::teardown()
     if (m_battery && m_batteryAuto) {
         // Connected with the engine off but no start followed, or the
         // connection dropped while waiting for the charging voltage: what
-        // was measured is still worth keeping.
-        saveBatteryRecord(*m_battery, true);
+        // was measured is still worth keeping. Not when the test began as
+        // the engine stopped at the end of a drive: right after it, the
+        // battery shows the alternator's surface charge (13.1 V on 11 Dec
+        // 2026), not a resting voltage.
+        if (m_battery->engineStarted() || !m_engine.ran())
+            saveBatteryRecord(*m_battery, true);
         m_battery.reset();
         m_batteryAuto = false;
         m_batteryResult = {{QStringLiteral("phase"), QStringLiteral("idle")}};
@@ -1644,6 +1648,15 @@ void ObdSession::pollNext()
         pollBatteryStep();
         return;
     }
+    if (m_batching.waiting()) {
+        // NO DATA to several PIDs: engine speed alone tells whether the car
+        // answers at all, and if not, it marks the engine off (m_engine),
+        // which keeps the sensors on the dashboard.
+        if (const int rpm = rowOfPid(0x0C); rpm >= 0 && m_sensors->entry(rpm).available) {
+            pollEntry(rpm);
+            return;
+        }
+    }
     // Ask for the sensor that is most overdue relative to its interval, so
     // that when the adapter cannot keep up every sensor slows down evenly.
     const qint64 nowMs = m_clock.elapsed();
@@ -1695,7 +1708,8 @@ void ObdSession::pollNext()
         m_idleTimer.start(int(std::max<qint64>(nextDueMs, 20)));
         return;
     }
-    if (m_batching.on() && canBatch(m_sensors->entry(best))) {
+    // After NO DATA to several PIDs one goes alone (see handleBatchReply).
+    if (m_batching.on() && !m_batching.waiting() && canBatch(m_sensors->entry(best))) {
         // The most overdue sensor, and the others that are at least half due;
         // after long answers failed, only as many as one CAN frame carries,
         // and after that as few PIDs as worked (see obd::Batching).
@@ -1786,23 +1800,15 @@ void ObdSession::handleBatchReply(const QList<int> &rows, const Elm327::Reply &r
         // at once, or the adapter may fail answers longer than one CAN
         // frame or requests for more than a few PIDs, so shorter and then
         // smaller ones are tried next. The sensors themselves are not
-        // blamed; they are read singly later.
-        switch (m_batching.failed(int(rows.size()))) {
-        case obd::Batching::Step::SingleFrame:
-            appendLog(tr("Long requests for several sensors failed; trying shorter ones"));
-            break;
-        case obd::Batching::Step::FewerPids:
-            appendLog(tr("Requests for more sensors at once failed; now at most %1 per request")
-                          .arg(m_batching.maxPids()));
-            break;
-        case obd::Batching::Step::Off:
-            appendLog(tr("Requests for several sensors failed; reading one sensor at a time"));
-            // Not remembered: the next connection learns again from the start.
-            rememberBatching(false);
-            break;
-        case obd::Batching::Step::None:
-            break;
-        }
+        // blamed; they are read singly later. NO DATA counts only once a
+        // single request shows the car answering: switching the engine off
+        // at the end of every drive on 11 Dec 2026 turned combined requests
+        // off and forgot the adapter's limits, which the next connection
+        // spent 16 s learning again.
+        if (reply.error == QLatin1String("NO DATA"))
+            m_batching.noData(int(rows.size()));
+        else
+            batchingStepped(m_batching.failed(int(rows.size())));
         countFailure(reply.error);
         return;
     }
@@ -1812,6 +1818,25 @@ void ObdSession::handleBatchReply(const QList<int> &rows, const Elm327::Reply &r
         SensorModel::Entry &e = m_sensors->entry(row);
         if (++e.batchMisses == kBatchMissesBeforeSingle)
             appendLog(tr("%1: missing from combined requests, read on its own").arg(e.series->name()));
+    }
+}
+
+void ObdSession::batchingStepped(obd::Batching::Step step)
+{
+    switch (step) {
+    case obd::Batching::Step::SingleFrame:
+        appendLog(tr("Long requests for several sensors failed; trying shorter ones"));
+        break;
+    case obd::Batching::Step::FewerPids:
+        appendLog(tr("Requests for more sensors at once failed; now at most %1 per request").arg(m_batching.maxPids()));
+        break;
+    case obd::Batching::Step::Off:
+        appendLog(tr("Requests for several sensors failed; reading one sensor at a time"));
+        // Not remembered: the next connection learns again from the start.
+        rememberBatching(false);
+        break;
+    case obd::Batching::Step::None:
+        break;
     }
 }
 
@@ -1861,6 +1886,10 @@ void ObdSession::handlePollReply(int row, const Elm327::Reply &reply)
         if (value && m_canHeaderChars > 0 && e.responders == 0)
             e.responders = elm::mode01Responders(reply.lines, quint8(e.pid));
     }
+    // After NO DATA to several PIDs: was the car silent, or did only the
+    // combined request fail?
+    if (m_batching.waiting() && e.pid >= 0 && !e.isCustom())
+        batchingStepped(m_batching.single(value.has_value()));
 
     if (value) {
         recordValue(row, m_clock.elapsed() / 1000.0, *value);

@@ -102,7 +102,14 @@ from a real car yet. Things most likely to need a fix once tried:
   triple requests, then read pairs at ~40 ms each, 36 readings/s, with no
   pause over 1.5 s. That relearning cost a 12.6 s gap at every connection
   (7 Dec 2026), so the limits that held are now remembered per adapter
-  (`connect/batching`) and the next connection starts from them.
+  (`connect/batching`) and the next connection starts from them. That
+  still cost ~16 s at both connections of 11 Dec evening (v1.2.2, pairs at
+  ~40 ms, 30-40 readings/s otherwise): switching the engine off at the end
+  of each drive made the car answer NO DATA to the pairs, three of those
+  turned combining off and removed the remembered limits. NO DATA now
+  counts only once engine speed alone answers (see below). The harness
+  (real `ObdSession` against `SimEcu` over TCP, an adapter silent to more
+  than two PIDs) showed both the fault and the fix.
 - **Fuel estimates** (`src/fuel.cpp`): the MAF and speed-density ones count
   no fuel during deceleration fuel cut-off (`fuel::cutOff`, `fuelCut`): a
   wideband O2 sensor (PIDs 24-2B) at λ ≥ 1.3 above 900 rpm, else the fuel
@@ -190,7 +197,14 @@ Things worth knowing before changing them:
   two or three PIDs, no ISO-TP flow control); three more cap the PIDs per
   request at one less than the fewest that failed, down to one at a time
   for the rest of the connection. A usable answer clears only the failures
-  of requests for as many PIDs or fewer. Combined requests time out after
+  of requests for as many PIDs or fewer. NO DATA to a combined request is
+  not counted at once (`Batching::noData`): on CAN every ECU takes up to
+  six PIDs, so it usually means the car answers nothing (ignition off).
+  The next request is engine speed alone (`Batching::waiting`); answered,
+  the combined request counts as failed (`Batching::single`), NO DATA, the
+  car is silent, and that NO DATA also marks the engine off (`m_engine`),
+  so no sensor is dropped and the automatic battery test starts as the
+  engine stops. Combined requests time out after
   1 s. Misses there never make a sensor unavailable. The first answer for
   several PIDs under lowered limits (`Batching::answered` returns true)
   stores them as `connect/batching` = "<adapter>|<max PIDs>|<single frame
@@ -355,13 +369,20 @@ Things worth knowing before changing them:
   limit; and since it begins with the engine off, a start in its resting
   phase counts: 50 rpm or more, or a voltage 1 V under the resting one,
   is the starter, as on 7 Dec 2026 when the crank came a second after the
-  test began); it lets every third poll through to the other sensors.
+  test began; a voltage read after the last engine speed under 50 rpm goes
+  to the crank, not the rest, since on 11 Dec 2026 a test that began as
+  the key turned took its first reading, 10.9 V while cranking, for the
+  resting voltage and called the battery weak); it lets every third poll
+  through to the other sensors.
   Cancelling it holds it off until the engine runs. When the test ends,
   or the connection drops first, `saveBatteryRecord` adds a
   `battery::Record` (rest, crank and charge when started, coolant at the
   start from PID 05, cold below 40 °C) to `battery/history` (JSON, newest
   first, 100), and `battery::weak` (cold crank < 9.6 V or rest < 12.2 V)
-  raises the "Battery weak" alert. The demo car (`SimEcu::setEngineStart`,
+  raises the "Battery weak" alert. A test that began as the engine
+  stopped and saw no start is not kept when the connection ends
+  (`EngineWatch::ran`): just after a drive the battery shows the
+  alternator's surface charge (13.1 V), not a resting voltage. The demo car (`SimEcu::setEngineStart`,
   12 s after connecting in `SimTransport`) starts its engine for it.
 - **Alerts.** `recordValue` feeds every reading to `alerts::Monitor`
   (`src/alerts.*`: thresholds, hysteresis, cooldowns; low fuel by the

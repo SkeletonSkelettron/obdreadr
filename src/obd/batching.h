@@ -18,6 +18,9 @@ struct BatchLimits {
 // triples that never do (the owner's adapter: two PIDs answer, three get
 // no answer at all). The limits that held can start the next connection
 // to the same adapter, which then loses no time on requests that fail.
+// NO DATA is not the adapter's failure until a single request shows the
+// car answering: on CAN every ECU takes up to six PIDs per request, so it
+// usually means the car answers nothing at all (the ignition is off).
 class Batching
 {
 public:
@@ -43,6 +46,13 @@ public:
     // first answer under limits lowered on this connection: those held,
     // so they are worth remembering for the adapter.
     bool answered(int pids);
+    // A request for `pids` PIDs got NO DATA: the next request goes alone
+    // (waiting), and single() says whether the car answered that one.
+    void noData(int pids);
+    bool waiting() const { return m_unconfirmed > 0; }
+    // A single request after noData: answered, it was the combined request
+    // that failed, which then counts as failed(); NO DATA, the car is silent.
+    Step single(bool answered);
 
 private:
     int m_maxPids = 1;
@@ -50,6 +60,7 @@ private:
     int m_failures = 0;
     int m_failedPids = 0; // the fewest PIDs among the counted failures
     bool m_lowered = false; // lowered, and no answer under the new limits yet
+    int m_unconfirmed = 0; // PIDs of the request that got NO DATA, until single()
 };
 
 } // namespace obd

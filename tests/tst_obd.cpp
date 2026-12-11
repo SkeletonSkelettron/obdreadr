@@ -1168,6 +1168,45 @@ private slots:
         QCOMPARE(b.maxPids(), obd::Batching::kMaxPids);
     }
 
+    void blamesNoDataOnTheCarFirst()
+    {
+        using Step = obd::Batching::Step;
+        obd::Batching b;
+        // The end of the drive of 11 Dec 2026: pairs worked until the engine
+        // was switched off, then the car answered NO DATA to everything.
+        b.start(true, {2, true});
+        for (int i = 0; i < 10; ++i) {
+            b.noData(2);
+            QVERIFY(b.waiting()); // the next request goes alone
+            QCOMPARE(b.single(false), Step::None);
+            QVERIFY(!b.waiting());
+        }
+        QVERIFY(b.on());
+        QCOMPARE(b.maxPids(), 2);
+        QVERIFY(b.singleFrame());
+
+        // A car answering PIDs alone but NO DATA to several: those count.
+        b.start(true);
+        for (int i = 0; i < 2; ++i) {
+            b.noData(6);
+            QCOMPARE(b.single(true), Step::None);
+        }
+        b.noData(6);
+        QCOMPARE(b.single(true), Step::SingleFrame);
+        // A single request with nothing waiting changes nothing.
+        QCOMPARE(b.single(true), Step::None);
+
+        // Not combining: nothing to wait for.
+        b.start(false);
+        b.noData(2);
+        QVERIFY(!b.waiting());
+        // A new connection forgets a pending one.
+        b.start(true);
+        b.noData(2);
+        b.start(true);
+        QVERIFY(!b.waiting());
+    }
+
     void readsSimulatedFreezeFrame()
     {
         SimEcu ecu;
@@ -1525,6 +1564,44 @@ private slots:
         QCOMPARE(quick.phase(), battery::Phase::Done);
         QCOMPARE(quick.charging(), -1.0);
 
+        // The 11 Dec 2026 start: the test began on rpm 0 as the key turned,
+        // so its first voltage was the starter's. It is the crank's, not a
+        // resting voltage of 10.9 V that called the battery weak.
+        battery::Test underWay(10.687, true);
+        underWay.addRpm(10.687, 0);
+        underWay.addVolts(10.852, 10.9);
+        underWay.addRpm(10.970, 113.25);
+        QCOMPARE(underWay.phase(), battery::Phase::Crank);
+        underWay.addVolts(11.146, 11.3);
+        underWay.addRpm(11.269, 203);
+        underWay.addVolts(11.407, 11.4);
+        underWay.addRpm(11.571, 1363.25);
+        underWay.addVolts(11.708, 12.3);
+        for (int i = 0; i < 10; ++i)
+            underWay.addVolts(16.6 + i * 0.5, 14.3);
+        underWay.tick(21.6);
+        QCOMPARE(underWay.phase(), battery::Phase::Done);
+        QCOMPARE(underWay.rest(), -1.0);
+        QCOMPARE(underWay.cranking(), 10.9);
+        QCOMPARE(underWay.charging(), 14.3);
+        battery::Record record;
+        record.rest = underWay.rest();
+        record.crank = underWay.cranking();
+        record.charge = underWay.charging();
+        record.coolant = 79;
+        QVERIFY(!battery::weak(record));
+        // The same day's first start: resting readings between engine
+        // speeds at rest stay resting voltages.
+        battery::Test waited(11.185, true);
+        for (int i = 0; i < 6; ++i) {
+            waited.addRpm(11.185 + i * 0.4, 0);
+            waited.addVolts(11.31 + i * 0.4, 12.5);
+        }
+        waited.addRpm(13.642, 113.25);
+        waited.addVolts(13.890, 11.0);
+        QCOMPARE(waited.rest(), 12.5);
+        QCOMPARE(waited.cranking(), 11.0);
+
         // The manual test still takes a running engine for one that was
         // running before it began.
         battery::Test manual(0);
@@ -1615,8 +1692,10 @@ private slots:
     {
         using Change = battery::EngineWatch::Change;
         battery::EngineWatch watch;
+        QVERIFY(!watch.ran());
         QCOMPARE(watch.rpm(800), Change::None);                 // running from the start
         QVERIFY(!watch.off());
+        QVERIFY(watch.ran());
         QCOMPARE(watch.noData(), Change::Stopped);              // the key turned off
         QVERIFY(watch.off());
         QCOMPARE(watch.noData(), Change::None);
@@ -1625,8 +1704,11 @@ private slots:
         QCOMPARE(watch.rpm(750), Change::Started);
         QCOMPARE(watch.rpm(750), Change::None);
         QCOMPARE(watch.rpm(0), Change::Stopped);                // stalled, ignition on
+        QVERIFY(watch.ran());
         watch.reset();
-        QVERIFY(!watch.off());
+        QVERIFY(!watch.off() && !watch.ran());
+        QCOMPARE(watch.rpm(300), Change::None);                 // cranking is not running
+        QVERIFY(!watch.ran());
     }
 
     void keepsFaultCodeHistory()

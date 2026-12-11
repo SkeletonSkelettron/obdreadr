@@ -54,6 +54,7 @@ void Test::addVolts(double t, double volts)
             m_crankMin = volts;
         } else {
             m_rest.push_back(volts);
+            m_lastRestAt = t;
         }
         break;
     case Phase::Crank:
@@ -74,8 +75,20 @@ void Test::addVolts(double t, double volts)
 void Test::addRpm(double t, double rpm)
 {
     tick(t);
-    if (m_phase == Phase::Resting && m_waitForStart && rpm >= kCrankRpm)
-        m_phase = Phase::Crank; // the automatic test began with the engine off
+    if (rpm < kCrankRpm)
+        m_quietAt = t;
+    if (m_phase == Phase::Resting && m_waitForStart && rpm >= kCrankRpm) {
+        // The automatic test began with the engine off. A voltage read after
+        // the last engine speed at rest may be the starter's already: on
+        // 11 Dec 2026 a test began as the key turned, and its first reading,
+        // 10.9 V while cranking, became the resting voltage and a "battery
+        // weak" alert.
+        m_phase = Phase::Crank;
+        if (!m_rest.empty() && m_lastRestAt > m_quietAt) {
+            m_crankMin = m_crankMin < 0 ? m_rest.back() : std::min(m_crankMin, m_rest.back());
+            m_rest.pop_back();
+        }
+    }
     if (rpm <= kStartRpm)
         return;
     if (m_phase == Phase::Resting) {
@@ -182,6 +195,8 @@ EngineWatch::Change EngineWatch::rpm(double value)
 {
     if (value < kOffBelow)
         return noData();
+    if (value > Test::kStartRpm)
+        m_ran = true;
     if (m_off && value > Test::kStartRpm) {
         m_off = false;
         return Change::Started;
