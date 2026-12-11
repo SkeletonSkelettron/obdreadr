@@ -40,9 +40,11 @@ v1.2.0 (6 Dec 2026: each car's own settings by VIN, engine torque and
 power, lambda from PIDs 34-3B, catalyst overheating alert), v1.2.1
 (7 Dec 2026: the battery check catches a start in its first seconds and
 waits for the charging voltage; the PIDs per request are remembered per
-adapter) and v1.2.2 (11 Dec 2026: sensors kept through a key-off, fuel
+adapter), v1.2.2 (11 Dec 2026: sensors kept through a key-off, fuel
 meter inputs polled as shown, Disconnect in the notification and on the
-dashboard). Every push to
+dashboard) and v1.2.3 (11 Dec 2026: the adapter's limits kept through a
+key-off, a start already under way measured as a crank, no battery
+record from just after a drive). Every push to
 `master` also refreshes the rolling "continuous" pre-release, which the owner
 installs on the phone from
 `https://github.com/SkeletonSkelettron/obdreadr/releases/download/continuous/obdreadr-arm64-v8a.apk`.
