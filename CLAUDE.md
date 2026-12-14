@@ -44,8 +44,10 @@ adapter), v1.2.2 (11 Dec 2026: sensors kept through a key-off, fuel
 meter inputs polled as shown, Disconnect in the notification and on the
 dashboard), v1.2.3 (11 Dec 2026: the adapter's limits kept through a
 key-off, a start already under way measured as a crank, no battery
-record from just after a drive) and v1.3.0 (11 Dec 2026: Statistics
-for each recording in the list, a fuller recording summary). Every push to
+record from just after a drive), v1.3.0 (11 Dec 2026: Statistics
+for each recording in the list, a fuller recording summary) and v1.3.1
+(14 Dec 2026: the summary's speed figures by the car's sensor and by the
+GPS apart). Every push to
 `master` also refreshes the rolling "continuous" pre-release, which the owner
 installs on the phone from
 `https://github.com/SkeletonSkelettron/obdreadr/releases/download/continuous/obdreadr-arm64-v8a.apk`.
