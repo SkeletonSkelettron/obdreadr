@@ -3000,20 +3000,28 @@ Switch the engine off and leave the ignition on.</source>
         <translation>%1 (%2 წამში)</translation>
     </message>
     <message>
-        <source>Distance</source>
-        <translation>მანძილი</translation>
+        <source>Distance (car)</source>
+        <translation>მანძილი (სენსორით)</translation>
     </message>
     <message>
-        <source>Time moving</source>
-        <translation>მოძრაობის დრო</translation>
+        <source>Distance (GPS)</source>
+        <translation>მანძილი (GPS-ით)</translation>
     </message>
     <message>
-        <source>Average speed while moving</source>
-        <translation>საშუალო სიჩქარე მოძრაობისას</translation>
+        <source>Time moving (car)</source>
+        <translation>მოძრაობის დრო (სენსორით)</translation>
     </message>
     <message>
-        <source>Distance by GPS</source>
-        <translation>მანძილი GPS-ით</translation>
+        <source>Time moving (GPS)</source>
+        <translation>მოძრაობის დრო (GPS-ით)</translation>
+    </message>
+    <message>
+        <source>Average speed while moving (car)</source>
+        <translation>საშუალო სიჩქარე მოძრაობისას (სენსორით)</translation>
+    </message>
+    <message>
+        <source>Average speed while moving (GPS)</source>
+        <translation>საშუალო სიჩქარე მოძრაობისას (GPS-ით)</translation>
     </message>
     <message>
         <source>Car&apos;s speed against GPS</source>
@@ -3056,12 +3064,20 @@ Switch the engine off and leave the ignition on.</source>
         <translation>მკვეთრი დამუხრუჭებები</translation>
     </message>
     <message>
-        <source>Over 120 km/h</source>
-        <translation>120 კმ/სთ-ზე მეტი</translation>
+        <source>Over 120 km/h (car)</source>
+        <translation>120 კმ/სთ-ზე მეტი (სენსორით)</translation>
     </message>
     <message>
-        <source>Top speed</source>
-        <translation>მაქსიმალური სიჩქარე</translation>
+        <source>Over 120 km/h (GPS)</source>
+        <translation>120 კმ/სთ-ზე მეტი (GPS-ით)</translation>
+    </message>
+    <message>
+        <source>Top speed (car)</source>
+        <translation>მაქსიმალური სიჩქარე (სენსორით)</translation>
+    </message>
+    <message>
+        <source>Top speed (GPS)</source>
+        <translation>მაქსიმალური სიჩქარე (GPS-ით)</translation>
     </message>
     <message>
         <source>Highest engine speed</source>

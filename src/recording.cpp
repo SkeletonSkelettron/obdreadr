@@ -107,6 +107,71 @@ double median(std::vector<double> v)
 
 // The app's automatic battery test, replayed: from the first engine speed
 // under 50 rpm, the first start after it (the adapter's voltage, as there).
+// GPS speed wanders up to 2-5 km/h standing still (11 Dec 2026: 95 % of
+// the fixes with the car at 0 under 2.3 km/h); above 3 km/h its time on
+// the move came within 1-3 % of the car's.
+constexpr double kGpsMovingKmh = 3;
+
+struct SpeedFigures {
+    double km = 0;
+    double moving = 0; // seconds
+    double movingKm = 0; // over those seconds, without the GPS's wandering
+    double top = 0;
+};
+
+// Distance, time on the move (stretches of 10 s at most with either end
+// above `movingKmh`) and top speed from one speed column.
+SpeedFigures speedFigures(const Column &speed, double movingKmh)
+{
+    SpeedFigures f;
+    fuel::Integrator integrator;
+    f.top = speed.points.front().v;
+    for (size_t i = 0; i < speed.points.size(); ++i) {
+        const Point &b = speed.points[i];
+        const double km = integrator.add(b.t, b.v).area / 3600.0;
+        f.km += km;
+        f.top = std::max(f.top, b.v);
+        if (i > 0) {
+            const Point &a = speed.points[i - 1];
+            if (b.t - a.t <= 10 && (a.v > movingKmh || b.v > movingKmh)) {
+                f.moving += b.t - a.t;
+                f.movingKm += km;
+            }
+        }
+    }
+    return f;
+}
+
+// The Fuel tab's driving style over one speed column.
+drivestyle::Result drivingStyle(const Column &speed, const Column *rpm, const std::vector<Point> &rates)
+{
+    struct Event {
+        double t;
+        int kind; // 0 speed, 1 rpm, 2 fuel flow
+        double v;
+    };
+    std::vector<Event> events;
+    for (const Point &p : speed.points)
+        events.push_back({p.t, 0, p.v});
+    if (rpm) {
+        for (const Point &p : rpm->points)
+            events.push_back({p.t, 1, p.v});
+    }
+    for (const Point &p : rates)
+        events.push_back({p.t, 2, p.v});
+    std::stable_sort(events.begin(), events.end(), [](const Event &a, const Event &b) { return a.t < b.t; });
+    drivestyle::Tracker style;
+    for (const Event &e : events) {
+        if (e.kind == 0)
+            style.addSpeed(e.t, e.v);
+        else if (e.kind == 1)
+            style.addRpm(e.t, e.v);
+        else
+            style.addFuelRate(e.t, e.v);
+    }
+    return style.result();
+}
+
 std::optional<battery::Test> batteryAtStart(const Column *volts, const Column *rpm)
 {
     if (!volts || !rpm)
@@ -235,53 +300,47 @@ QList<QPair<QString, QString>> summarize(const Data &data, const FuelSettings &s
     const Column *rpm = column(data, 0x0C);
     const Column *coolant = column(data, 0x05);
 
-    double km = -1;
-    if (speed) {
-        fuel::Integrator integrator;
-        km = 0;
-        for (const Point &p : speed->points)
-            km += integrator.add(p.t, p.v).area / 3600.0;
-        out << qMakePair(QCoreApplication::translate("Recording", "Distance"), num(km, km < 10 ? 2 : 1) + QStringLiteral(" km"));
+    // The car's speed sensor and the phone's GPS, each on its own row.
+    const Column *gpsSpeed = column(data, gps::kSpeedPid);
+    const std::optional<SpeedFigures> car = speed ? std::optional(speedFigures(*speed, 0)) : std::nullopt;
+    const std::optional<SpeedFigures> byGps = gpsSpeed ? std::optional(speedFigures(*gpsSpeed, kGpsMovingKmh)) : std::nullopt;
+    const auto kmText = [](double km) { return num(km, km < 10 ? 2 : 1) + QStringLiteral(" km"); };
+    const auto average = [](const SpeedFigures &f) { return num(f.movingKm / (f.moving / 3600), 1) + QStringLiteral(" km/h"); };
+    const double km = car ? car->km : -1;
+    if (car)
+        out << qMakePair(QCoreApplication::translate("Recording", "Distance (car)"), kmText(car->km));
+    if (byGps)
+        out << qMakePair(QCoreApplication::translate("Recording", "Distance (GPS)"), kmText(byGps->km));
+    if (car)
+        out << qMakePair(QCoreApplication::translate("Recording", "Time moving (car)"), duration(car->moving));
+    if (byGps)
+        out << qMakePair(QCoreApplication::translate("Recording", "Time moving (GPS)"), duration(byGps->moving));
+    if (car && car->moving >= 60)
+        out << qMakePair(QCoreApplication::translate("Recording", "Average speed while moving (car)"), average(*car));
+    if (byGps && byGps->moving >= 60)
+        out << qMakePair(QCoreApplication::translate("Recording", "Average speed while moving (GPS)"), average(*byGps));
 
-        // Time on the move (either end of a stretch above 0), and the
-        // average speed over it.
-        double moving = 0;
-        for (size_t i = 1; i < speed->points.size(); ++i) {
-            const Point &a = speed->points[i - 1];
-            const Point &b = speed->points[i];
-            if (b.t - a.t <= 10 && (a.v > 0 || b.v > 0))
-                moving += b.t - a.t;
-        }
-        out << qMakePair(QCoreApplication::translate("Recording", "Time moving"), duration(moving));
-        if (moving >= 60)
-            out << qMakePair(QCoreApplication::translate("Recording", "Average speed while moving"),
-                             num(km / (moving / 3600), 1) + QStringLiteral(" km/h"));
-    }
-
-    // The phone's GPS: its own distance, and how far the car's speed is
-    // from it over the same stretches (speedometers usually read high).
-    if (const Column *gpsSpeed = column(data, gps::kSpeedPid)) {
+    // How far the car's speed is from the GPS's over the same stretches on
+    // the move (speedometers usually read high).
+    if (gpsSpeed && speed) {
         fuel::Integrator gpsIntegrator;
         fuel::Integrator carIntegrator;
-        double gpsKm = 0;
         double bothGpsKm = 0;
         double bothCarKm = 0;
         for (const Point &p : gpsSpeed->points) {
-            const fuel::Integrator::Step step = gpsIntegrator.add(p.t, p.v);
-            gpsKm += step.area / 3600.0;
-            const auto car = at(speed, p.t, 3);
-            if (!car) {
+            const auto carKmh = at(speed, p.t, 3);
+            if (!carKmh || p.v <= kGpsMovingKmh) {
+                gpsIntegrator.reset();
                 carIntegrator.reset();
                 continue;
             }
-            const fuel::Integrator::Step carStep = carIntegrator.add(p.t, *car);
+            const fuel::Integrator::Step step = gpsIntegrator.add(p.t, p.v);
+            const fuel::Integrator::Step carStep = carIntegrator.add(p.t, *carKmh);
             if (carStep.seconds > 0 && step.seconds > 0) {
                 bothCarKm += carStep.area / 3600.0;
                 bothGpsKm += step.area / 3600.0;
             }
         }
-        out << qMakePair(QCoreApplication::translate("Recording", "Distance by GPS"),
-                         num(gpsKm, gpsKm < 10 ? 2 : 1) + QStringLiteral(" km"));
         if (bothGpsKm >= 1 && bothCarKm > 0) {
             const double percent = (bothCarKm / bothGpsKm - 1) * 100;
             out << qMakePair(QCoreApplication::translate("Recording", "Car's speed against GPS"),
@@ -384,31 +443,7 @@ QList<QPair<QString, QString>> summarize(const Data &data, const FuelSettings &s
 
     // Driving style, the same way as each drive in the Fuel tab.
     if (speed) {
-        struct Event {
-            double t;
-            int kind; // 0 speed, 1 rpm, 2 fuel flow
-            double v;
-        };
-        std::vector<Event> events;
-        for (const Point &p : speed->points)
-            events.push_back({p.t, 0, p.v});
-        if (rpm) {
-            for (const Point &p : rpm->points)
-                events.push_back({p.t, 1, p.v});
-        }
-        for (const Point &p : rates)
-            events.push_back({p.t, 2, p.v});
-        std::stable_sort(events.begin(), events.end(), [](const Event &a, const Event &b) { return a.t < b.t; });
-        drivestyle::Tracker style;
-        for (const Event &e : events) {
-            if (e.kind == 0)
-                style.addSpeed(e.t, e.v);
-            else if (e.kind == 1)
-                style.addRpm(e.t, e.v);
-            else
-                style.addFuelRate(e.t, e.v);
-        }
-        const drivestyle::Result r = style.result();
+        const drivestyle::Result r = drivingStyle(*speed, rpm, rates);
         if (rpm) {
             QString idle = duration(r.idleSeconds);
             if (method != fuel::Method::None)
@@ -417,7 +452,11 @@ QList<QPair<QString, QString>> summarize(const Data &data, const FuelSettings &s
         }
         out << qMakePair(QCoreApplication::translate("Recording", "Harsh accelerations"), QString::number(r.harshAccel));
         out << qMakePair(QCoreApplication::translate("Recording", "Harsh brakings"), QString::number(r.harshBrake));
-        out << qMakePair(QCoreApplication::translate("Recording", "Over 120 km/h"), num(r.fastShare() * 100, 0) + QStringLiteral(" %"));
+        out << qMakePair(QCoreApplication::translate("Recording", "Over 120 km/h (car)"), num(r.fastShare() * 100, 0) + QStringLiteral(" %"));
+    }
+    if (gpsSpeed) {
+        const drivestyle::Result r = drivingStyle(*gpsSpeed, rpm, {});
+        out << qMakePair(QCoreApplication::translate("Recording", "Over 120 km/h (GPS)"), num(r.fastShare() * 100, 0) + QStringLiteral(" %"));
     }
 
     const auto highest = [](const Column *c) {
@@ -426,8 +465,10 @@ QList<QPair<QString, QString>> summarize(const Data &data, const FuelSettings &s
             best = std::max(best, p.v);
         return best;
     };
-    if (speed)
-        out << qMakePair(QCoreApplication::translate("Recording", "Top speed"), num(highest(speed), 0) + QStringLiteral(" km/h"));
+    if (car)
+        out << qMakePair(QCoreApplication::translate("Recording", "Top speed (car)"), num(car->top, 0) + QStringLiteral(" km/h"));
+    if (byGps)
+        out << qMakePair(QCoreApplication::translate("Recording", "Top speed (GPS)"), num(byGps->top, 0) + QStringLiteral(" km/h"));
     if (rpm)
         out << qMakePair(QCoreApplication::translate("Recording", "Highest engine speed"), num(highest(rpm), 0) + QStringLiteral(" rpm"));
     if (coolant) {

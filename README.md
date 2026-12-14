@@ -78,13 +78,15 @@ car through an ELM327 OBD-II adapter and draws it as scrolling charts.
 - **Recordings in the app**: tap a recording to see its summary and a
   chart of every sensor over the whole drive, or tap **Statistics** for the
   summary alone: duration, gaps, readings per second, distance, time moving
-  and the average speed over it, distance by GPS and the car's speed
-  against the GPS, altitude, fuel, average and cost, coasting with the fuel
-  cut off, tank level at the start and the end, idling, harsh
-  accelerations and brakings, time over 120 km/h, top speed and engine
-  speed, coolant temperature at the start and the highest, voltage range,
-  the battery at the start (resting, cranking, charging), warm idle and
-  fuel trim.
+  and the average speed over it, the car's speed against the GPS,
+  altitude, fuel, average and cost, coasting with the fuel cut off, tank
+  level at the start and the end, idling, harsh accelerations and
+  brakings, time over 120 km/h, top speed and engine speed, coolant
+  temperature at the start and the highest, voltage range, the battery at
+  the start (resting, cranking, charging), warm idle and fuel trim. The
+  speed figures (distance, time moving, average and top speed, time over
+  120 km/h) come twice when the recording has GPS: by the car's speed
+  sensor and by the GPS.
 - **Recordings for a computer.** Every connection is saved as a CSV file
   (a time column, a timestamp column and one column per sensor, one row per
   reading). ⋮ → Recordings exports a file through Android's save dialog, to

@@ -557,11 +557,16 @@ private slots:
 
     void summarizesGpsDistance()
     {
-        // Ten minutes at a steady 100 km/h by the GPS, the car showing 105.
+        // A minute standing (the GPS wandering under 3 km/h), then ten
+        // minutes at a steady 100 km/h by the GPS, the car showing 105,
+        // with one faster moment.
         QByteArray csv = "time_s,timestamp,\"Vehicle speed [km/h]\",\"GPS speed [km/h]\"\n";
-        for (int s = 0; s <= 600; ++s) {
-            csv += QByteArray::number(s) + ".000,2026-12-05 10:00:00.000,105,\n";
-            csv += QByteArray::number(s) + ".500,2026-12-05 10:00:00.500,,100\n";
+        for (int s = 0; s <= 660; ++s) {
+            const bool moving = s >= 60;
+            const int car = !moving ? 0 : s == 300 ? 112 : 105;
+            const double byGps = !moving ? (s % 2 ? 2.5 : 0.2) : s == 300 ? 106 : 100;
+            csv += QByteArray::number(s) + ".000,2026-12-05 10:00:00.000," + QByteArray::number(car) + ",\n";
+            csv += QByteArray::number(s) + ".500,2026-12-05 10:00:00.500,," + QByteArray::number(byGps) + "\n";
         }
         const auto data = recording::parse(csv);
         QVERIFY(data);
@@ -573,8 +578,17 @@ private slots:
             }
             return QString();
         };
-        QCOMPARE(value(QStringLiteral("Distance by GPS")), QStringLiteral("16.7 km"));
+        QCOMPARE(value(QStringLiteral("Distance (car)")), QStringLiteral("17.5 km"));
+        QCOMPARE(value(QStringLiteral("Distance (GPS)")), QStringLiteral("16.7 km"));
+        QCOMPARE(value(QStringLiteral("Time moving (car)")), QStringLiteral("0:10:01"));
+        QCOMPARE(value(QStringLiteral("Time moving (GPS)")), QStringLiteral("0:10:01"));
+        QCOMPARE(value(QStringLiteral("Average speed while moving (car)")), QStringLiteral("104.9 km/h"));
+        QCOMPARE(value(QStringLiteral("Average speed while moving (GPS)")), QStringLiteral("99.9 km/h")); // with the second pulling away
         QCOMPARE(value(QStringLiteral("Car's speed against GPS")), QStringLiteral("+5.0 %"));
+        QCOMPARE(value(QStringLiteral("Top speed (car)")), QStringLiteral("112 km/h"));
+        QCOMPARE(value(QStringLiteral("Top speed (GPS)")), QStringLiteral("106 km/h"));
+        QCOMPARE(value(QStringLiteral("Over 120 km/h (car)")), QStringLiteral("0 %"));
+        QCOMPARE(value(QStringLiteral("Over 120 km/h (GPS)")), QStringLiteral("0 %"));
     }
 
     void summarizesTheDrive()
@@ -632,9 +646,11 @@ private slots:
         QHash<QString, QString> summary;
         for (const auto &item : recording::summarize(*data, {}))
             summary.insert(item.first, item.second);
-        QCOMPARE(summary.value(QStringLiteral("Distance")), QStringLiteral("10.0 km"));
-        QCOMPARE(summary.value(QStringLiteral("Time moving")), QStringLiteral("0:10:01"));
-        QCOMPARE(summary.value(QStringLiteral("Average speed while moving")), QStringLiteral("59.9 km/h"));
+        QCOMPARE(summary.value(QStringLiteral("Distance (car)")), QStringLiteral("10.0 km"));
+        QCOMPARE(summary.value(QStringLiteral("Time moving (car)")), QStringLiteral("0:10:01"));
+        QCOMPARE(summary.value(QStringLiteral("Average speed while moving (car)")), QStringLiteral("59.9 km/h"));
+        QVERIFY(!summary.contains(QStringLiteral("Distance (GPS)"))); // no GPS in this one
+        QVERIFY(!summary.contains(QStringLiteral("Top speed (GPS)")));
         QCOMPARE(summary.value(QStringLiteral("Coasting with the fuel cut off")), QStringLiteral("0:01:00"));
         QCOMPARE(summary.value(QStringLiteral("Fuel tank level")), QStringLiteral("50.0 → 40.0 %"));
         QCOMPARE(summary.value(QStringLiteral("Altitude")), QStringLiteral("500 → 700 m (480–720)"));
@@ -1359,11 +1375,11 @@ private slots:
             summary.insert(item.first, item.second);
         QCOMPARE(summary.value(QStringLiteral("Duration")), QStringLiteral("0:10:00"));
         QCOMPARE(summary.value(QStringLiteral("Gaps")), QStringLiteral("1 gap(s), 0:00:30 without data"));
-        QCOMPARE(summary.value(QStringLiteral("Distance")), QStringLiteral("9.50 km")); // 570 s at 60 km/h
+        QCOMPARE(summary.value(QStringLiteral("Distance (car)")), QStringLiteral("9.50 km")); // 570 s at 60 km/h
         QCOMPARE(summary.value(QStringLiteral("Fuel")), QStringLiteral("0.95 L"));
         QCOMPARE(summary.value(QStringLiteral("Average")), QStringLiteral("10.0 L/100 km"));
         QCOMPARE(summary.value(QStringLiteral("Cost")), QStringLiteral("2.85 ₾"));
-        QCOMPARE(summary.value(QStringLiteral("Top speed")), QStringLiteral("60 km/h"));
+        QCOMPARE(summary.value(QStringLiteral("Top speed (car)")), QStringLiteral("60 km/h"));
         QCOMPARE(summary.value(QStringLiteral("Highest coolant temperature")), QStringLiteral("91 °C"));
         QCOMPARE(summary.value(QStringLiteral("Voltage")), QStringLiteral("14.0–14.2 V"));
 

@@ -47,9 +47,11 @@ struct FuelSettings {
 };
 
 // Label and value pairs: duration, gaps, readings per second, distance,
-// time moving and the average speed over it, GPS distance and the car's
-// speed against the GPS, altitude, fuel, average and cost, time with the
-// fuel cut off, tank level, driving style, top speed and engine speed,
+// time moving and the average speed over it (by the car's sensor and by
+// the GPS, each on its own row), the car's speed against the GPS,
+// altitude, fuel, average and cost, time with the fuel cut off, tank
+// level, driving style (time over 120 km/h by both), top speed (both) and
+// engine speed,
 // coolant temperature at the start and highest, voltage range, the battery
 // at the first start (as the automatic battery test measures it), warm
 // idle speed and average fuel trim, as far as the recording has them.

@@ -478,9 +478,14 @@ Things worth knowing before changing them:
   `ObdService` adds the location type only with the permission granted
   (falling back to connectedDevice alone). `recording::parse` knows the
   GPS columns (`gps::pidByName`) and keeps only changes of the position;
-  the viewer charts GPS speed but not the position; `summarize` adds
-  "Distance by GPS" and "Car's speed against GPS" (the car's speed
-  integrated over the same stretches). Confirmed on a phone on 6 Dec
+  the viewer charts GPS speed but not the position. `summarize` gives
+  every speed figure (distance, time moving, the average over it, time
+  over 120 km/h, top speed) once by the car's sensor ("(car)") and once
+  by the GPS ("(GPS)", when the column is there; the owner asked for
+  them apart on 14 Dec 2026), and "Car's speed against GPS" (both
+  integrated over the same stretches with the GPS above 3 km/h). On the
+  move means above 0 for the car and above 3 km/h for the GPS, which
+  wanders up to 2-5 km/h standing still. Confirmed on a phone on 6 Dec
   2026 (Sagarejo to Tbilisi, 58 km; the car's speed reads 0.7 % under the
   GPS's at 50–100 km/h).
 - **Settings page.** Everything that is not about one tab (connection,
