@@ -663,6 +663,11 @@ T = {
     "Export": "გადატანა",
     "Export recording": "ჩანაწერის გადატანა",
     "CSV files (*.csv)": "CSV ფაილები (*.csv)",
+    "Rename": "სახელი",
+    "Recording name": "ჩანაწერის სახელი",
+    "Name, e.g. Tbilisi–Sagarejo": "სახელი, მაგ. თბილისი–საგარეჯო",
+    "Shown instead of the date, and used in the exported file's name. Leave it empty to have the date back.":
+        "გამოჩნდება თარიღის ნაცვლად და გადატანილი ფაილის სახელშიც ჩაიწერება. ცარიელი თუ დატოვეთ, ისევ თარიღი იქნება.",
     "Delete this recording?": "წავშალო ეს ჩანაწერი?",
     "The recording from %1 is deleted from the phone. This cannot be undone.": "%1-ის ჩანაწერი ტელეფონიდან წაიშლება. ამის დაბრუნება შეუძლებელია.",
 

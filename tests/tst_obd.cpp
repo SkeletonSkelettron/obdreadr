@@ -21,6 +21,7 @@
 #include "gps.h"
 #include "recorder.h"
 #include "recording.h"
+#include "recordingnames.h"
 #include "sensorseries.h"
 
 #include <algorithm>
@@ -683,6 +684,53 @@ private slots:
             recorder.stop();
         }
         QCOMPARE(QDir(dir.path()).entryList({QStringLiteral("obd_*.csv")}, QDir::Files).size(), 2);
+    }
+
+    void namesRecordings()
+    {
+        QSettings s(m_settingsDir.filePath(QStringLiteral("names.ini")), QSettings::IniFormat);
+        const QString first = QStringLiteral("obd_20261211_175240_OBDII.csv");
+        const QString second = QStringLiteral("obd_20261211_185904_OBDII.csv");
+        QVERIFY(recordingnames::name(s, first).isEmpty());
+
+        recordingnames::setName(s, first, QStringLiteral("  თბილისი –  საგარეჯო "));
+        recordingnames::setName(s, second, QStringLiteral("Home"));
+        QCOMPARE(recordingnames::name(s, first), QStringLiteral("თბილისი – საგარეჯო"));
+        QCOMPARE(recordingnames::name(s, second), QStringLiteral("Home"));
+
+        // Read back from the file, Georgian and all.
+        s.sync();
+        const QSettings again(s.fileName(), QSettings::IniFormat);
+        QCOMPARE(recordingnames::name(again, first), QStringLiteral("თბილისი – საგარეჯო"));
+
+        // Blank removes the name; a missing file name touches none.
+        recordingnames::setName(s, second, QStringLiteral("   "));
+        QVERIFY(recordingnames::name(s, second).isEmpty());
+        recordingnames::setName(s, QString(), QString());
+        QVERIFY(!recordingnames::name(s, first).isEmpty());
+
+        // Cut to length, never through the middle of an emoji.
+        const QString car = QStringLiteral("🚗");
+        recordingnames::setName(s, second, QString(recordingnames::kMaxLength - 1, QLatin1Char('a')) + car);
+        QCOMPARE(recordingnames::name(s, second), QString(recordingnames::kMaxLength - 1, QLatin1Char('a')));
+
+        // Names go with their recordings, but not with a folder that came back empty.
+        recordingnames::keepOnly(s, {});
+        QVERIFY(!recordingnames::name(s, first).isEmpty());
+        recordingnames::keepOnly(s, {first});
+        QVERIFY(!recordingnames::name(s, first).isEmpty());
+        QVERIFY(recordingnames::name(s, second).isEmpty());
+    }
+
+    void namesExportedRecordings()
+    {
+        const QString file = QStringLiteral("obd_20261211_175240_OBDII.csv");
+        QCOMPARE(recordingnames::exportFileName(file, {}), file);
+        QCOMPARE(recordingnames::exportFileName(file, QStringLiteral("თბილისი – საგარეჯო")),
+                 QStringLiteral("obd_20261211_175240_თბილისი-საგარეჯო.csv"));
+        QCOMPARE(recordingnames::exportFileName(file, QStringLiteral("100% / a:b #2?")),
+                 QStringLiteral("obd_20261211_175240_100-a-b-2.csv"));
+        QCOMPARE(recordingnames::exportFileName(file, QStringLiteral("🚗 ../")), file); // nothing usable
     }
 
     void readsReadinessMonitors()

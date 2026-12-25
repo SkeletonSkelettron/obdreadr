@@ -28,11 +28,24 @@ Page {
                 font.pixelSize: 30
                 onClicked: page.backRequested()
             }
-            Label {
+            ColumnLayout {
                 Layout.fillWidth: true
-                elide: Text.ElideRight
-                font.weight: Font.Medium
-                text: viewer.title !== "" ? viewer.title : qsTr("Recording")
+                spacing: 0
+                Label {
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                    font.weight: Font.Medium
+                    textFormat: Text.PlainText // the user's own name
+                    text: viewer.title !== "" ? viewer.title : qsTr("Recording")
+                }
+                Label {
+                    Layout.fillWidth: true
+                    visible: viewer.date !== "" && viewer.date !== viewer.title
+                    elide: Text.ElideRight
+                    font.pixelSize: 12
+                    opacity: 0.7
+                    text: viewer.date
+                }
             }
         }
     }

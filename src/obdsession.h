@@ -363,6 +363,9 @@ public:
     // from the system save dialog); returns a message for the user.
     Q_INVOKABLE QString exportRecording(const QString &path, const QUrl &target);
     Q_INVOKABLE void deleteRecording(const QString &path);
+    // The user's own name for a recording, shown instead of its date; an
+    // empty one brings the date back. The one being written can be named too.
+    Q_INVOKABLE void renameRecording(const QString &path, const QString &name);
 
 signals:
     void stateChanged();

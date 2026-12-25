@@ -3161,6 +3161,10 @@ Switch the engine off and leave the ignition on.</source>
         <translation>● ახლა იწერება</translation>
     </message>
     <message>
+        <source>Rename</source>
+        <translation>სახელი</translation>
+    </message>
+    <message>
         <source>Statistics</source>
         <translation>სტატისტიკა</translation>
     </message>
@@ -3179,6 +3183,22 @@ Switch the engine off and leave the ignition on.</source>
     <message>
         <source>CSV files (*.csv)</source>
         <translation>CSV ფაილები (*.csv)</translation>
+    </message>
+    <message>
+        <source>Recording name</source>
+        <translation>ჩანაწერის სახელი</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>შენახვა</translation>
+    </message>
+    <message>
+        <source>Name, e.g. Tbilisi–Sagarejo</source>
+        <translation>სახელი, მაგ. თბილისი–საგარეჯო</translation>
+    </message>
+    <message>
+        <source>Shown instead of the date, and used in the exported file&apos;s name. Leave it empty to have the date back.</source>
+        <translation>გამოჩნდება თარიღის ნაცვლად და გადატანილი ფაილის სახელშიც ჩაიწერება. ცარიელი თუ დატოვეთ, ისევ თარიღი იქნება.</translation>
     </message>
     <message>
         <source>Delete this recording?</source>

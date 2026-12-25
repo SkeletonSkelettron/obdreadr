@@ -168,6 +168,7 @@ QML (qml/): Main → ConnectPage → DashboardPage (5 tabs) → DiagnosticsPage,
 | `src/accel.*` | 0–60 and 0–100 km/h timer |
 | `src/customsensors.*` | User-defined sensors: storage, validation, formulas |
 | `src/recording.*`, `src/recordingviewer.*` | Reading a recording back: parsing, summary, series for the charts |
+| `src/recordingnames.*` | The user's names for recordings, by file name, and the exported file's name |
 | `src/health.*` | Health checks on live data |
 | `src/battery.*` | Battery test around starting the engine |
 | `src/alerts.*` | Alerts while driving: overheating, charging, check engine light, rpm limit, low fuel, catalyst |
@@ -372,6 +373,17 @@ Things worth knowing before changing them:
   coolant at the start, and the battery at the first start, replayed
   through `battery::Test` from the first engine speed under 50 rpm with
   the adapter's voltage, as the automatic test measures it.
+- **Recording names** (`src/recordingnames.*`, 25 Dec 2026): Rename in the
+  list calls `renameRecording`, which keeps the name in
+  `recordings/names/<file name>` (60 characters at most, empty removes it).
+  The file is never renamed, so the recording being written can be named
+  too. `refreshRecordings` puts `name`, `date`, `title` (the name, else the
+  date), `details` (with the date when named) and `exportName`
+  (`obd_<date>_<time>_<name>.csv`, only letters, digits and `.,()-`) in
+  each entry, and forgets the names of files that are gone. A name does not
+  keep a recording from being removed once 50 newer ones exist. The list's model
+  is replaced on every refresh, which scrolls it, so the dialog puts the
+  recording back where it was on the screen.
 - **Battery test.** `startBatteryTest()` creates a `battery::Test`
   (`src/battery.*`: phases resting 3 s → crank → running → done 10 s after
   the start once a charging voltage (5 s after the start or later) was
@@ -500,7 +512,8 @@ Things worth knowing before changing them:
   `car/make`, `car/model`, `car/year`, `car/vin`,
   `reminder/address`, `reminder/name`,
   `sensors/active`, `sensors/pinned`, `view/window`, `view/tab`,
-  `view/keepScreenOn`, `record/all`, `record/gps`, `background/enabled`, `fuel/type`,
+  `view/keepScreenOn`, `record/all`, `record/gps`, `recordings/names/<file>`,
+  `background/enabled`, `fuel/type`,
   `fuel/engineLiters`, `fuel/correction`, `fuel/price`, `fuel/total/*`,
   `fuel/trip/*`, `fuel/history`, `fuel/drive/*`, `fuel/drives`,
   `battery/history`, `dtc/history`, `service/items`, `service/odometer`,

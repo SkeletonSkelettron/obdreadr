@@ -8,7 +8,7 @@ import QtQuick.Dialogs
 import QtQuick.Layouts
 import ObdReadr
 
-// The saved sensor recordings (CSV): to open, sum up (Statistics) or
+// The saved sensor recordings (CSV): to open, name, sum up (Statistics) or
 // export for analysis on a computer.
 Page {
     id: page
@@ -112,6 +112,7 @@ Page {
             id: item
 
             required property var modelData
+            required property int index
 
             x: 12
             width: list.width - 24
@@ -139,6 +140,7 @@ Page {
                             elide: Text.ElideRight
                             font.weight: Font.Medium
                             color: Theme.info
+                            textFormat: Text.PlainText // the user's own name
                             text: item.modelData.title
                         }
                         Label {
@@ -161,7 +163,8 @@ Page {
                         text: "✕"
                         onClicked: {
                             deleteDialog.path = item.modelData.path
-                            deleteDialog.name = item.modelData.title
+                            deleteDialog.name = item.modelData.name
+                            deleteDialog.date = item.modelData.date
                             deleteDialog.open()
                         }
                     }
@@ -172,6 +175,11 @@ Page {
                     Layout.fillWidth: true
                     spacing: 8
 
+                    Button {
+                        flat: true
+                        text: qsTr("Rename")
+                        onClicked: nameDialog.edit(item.index, item.modelData)
+                    }
                     Item {
                         Layout.fillWidth: true
                     }
@@ -190,7 +198,7 @@ Page {
                         onClicked: {
                             page.message = ""
                             saveDialog.source = item.modelData.path
-                            saveDialog.selectedFile = saveDialog.currentFolder + "/" + item.modelData.fileName
+                            saveDialog.selectedFile = saveDialog.currentFolder + "/" + item.modelData.exportName
                             saveDialog.open()
                         }
                     }
@@ -288,11 +296,70 @@ Page {
     }
 
     Dialog {
+        id: nameDialog
+        Material.background: Theme.card
+
+        property int index
+        property string path
+
+        function edit(index, recording) {
+            nameDialog.index = index
+            nameDialog.path = recording.path
+            nameField.text = recording.name
+            open()
+        }
+
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(page.width - 32, 420)
+        modal: true
+        title: qsTr("Recording name")
+        footer: ConfirmButtons {
+            acceptText: qsTr("Save")
+        }
+
+        contentItem: ColumnLayout {
+            spacing: 4
+
+            TextField {
+                id: nameField
+                Layout.fillWidth: true
+                maximumLength: 60 // recordingnames::kMaxLength
+                placeholderText: qsTr("Name, e.g. Tbilisi–Sagarejo")
+                onAccepted: nameDialog.accept()
+            }
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                opacity: 0.7
+                font.pixelSize: 12
+                text: qsTr("Shown instead of the date, and used in the exported file's name. Leave it empty to have the date back.")
+            }
+        }
+
+        onOpened: nameField.forceActiveFocus()
+        onAccepted: {
+            // A word the keyboard still underlines is not in the text yet.
+            InputMethod.commit()
+            // The list is filled anew, which scrolls it away: bring the
+            // recording back to where it was on the screen.
+            const before = list.itemAtIndex(index)
+            const top = before ? before.y - list.contentY : 0
+            ObdSession.renameRecording(path, nameField.text)
+            list.positionViewAtIndex(index, ListView.Beginning)
+            const after = list.itemAtIndex(index)
+            if (after)
+                list.contentY = after.y - top
+        }
+    }
+
+    Dialog {
         id: deleteDialog
         Material.background: Theme.card
 
         property string path
         property string name
+        property string date
 
         parent: Overlay.overlay
         anchors.centerIn: parent
@@ -301,10 +368,22 @@ Page {
         title: qsTr("Delete this recording?")
         footer: ConfirmButtons {}
 
-        Label {
-            width: deleteDialog.availableWidth
-            wrapMode: Text.Wrap
-            text: qsTr("The recording from %1 is deleted from the phone. This cannot be undone.").arg(deleteDialog.name)
+        contentItem: ColumnLayout {
+            spacing: 8
+
+            Label {
+                Layout.fillWidth: true
+                visible: deleteDialog.name !== ""
+                wrapMode: Text.Wrap
+                font.weight: Font.Medium
+                textFormat: Text.PlainText
+                text: deleteDialog.name
+            }
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                text: qsTr("The recording from %1 is deleted from the phone. This cannot be undone.").arg(deleteDialog.date)
+            }
         }
 
         onAccepted: ObdSession.deleteRecording(path)

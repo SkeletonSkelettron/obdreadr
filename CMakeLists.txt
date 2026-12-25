@@ -48,6 +48,7 @@ qt_add_executable(obdreadr
     src/cars.h src/cars.cpp
     src/derived.h src/derived.cpp
     src/recording.h src/recording.cpp
+    src/recordingnames.h src/recordingnames.cpp
     src/customsensors.h src/customsensors.cpp
     src/accel.h src/accel.cpp
     src/language.h src/language.cpp
@@ -182,6 +183,7 @@ if(NOT ANDROID)
             src/cars.cpp
             src/derived.cpp
             src/recording.cpp
+            src/recordingnames.cpp
             src/customsensors.cpp
             src/accel.cpp
             src/fuel.cpp

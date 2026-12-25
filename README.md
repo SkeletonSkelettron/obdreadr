@@ -86,7 +86,8 @@ car through an ELM327 OBD-II adapter and draws it as scrolling charts.
   the start (resting, cranking, charging), warm idle and fuel trim. The
   speed figures (distance, time moving, average and top speed, time over
   120 km/h) come twice when the recording has GPS: by the car's speed
-  sensor and by the GPS.
+  sensor and by the GPS. **Rename** gives a recording a name of your own,
+  shown instead of its date and used in the exported file's name.
 - **Recordings for a computer.** Every connection is saved as a CSV file
   (a time column, a timestamp column and one column per sensor, one row per
   reading). ⋮ → Recordings exports a file through Android's save dialog, to

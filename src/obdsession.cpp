@@ -3,6 +3,7 @@
 #include "background.h"
 #include "cars.h"
 #include "derived.h"
+#include "recordingnames.h"
 #include "report.h"
 #include "obd/elmparser.h"
 #include "health.h"
@@ -2257,6 +2258,11 @@ void ObdSession::refreshRecordings()
     const QDir dir(Recorder::defaultDirectory());
     const QFileInfoList files = dir.entryInfoList({QStringLiteral("obd_*.csv")}, QDir::Files, QDir::Time);
     const QLocale locale;
+    QSettings settings;
+    QStringList fileNames;
+    for (const QFileInfo &file : files)
+        fileNames << file.fileName();
+    recordingnames::keepOnly(settings, fileNames);
     m_recordings.clear();
     for (const QFileInfo &file : files) {
         // obd_<yyyyMMdd>_<HHmmss>_<connection>.csv
@@ -2268,11 +2274,16 @@ void ObdSession::refreshRecordings()
         const bool current = m_recorder.isRecording() && file.absoluteFilePath() == QFileInfo(m_recorder.filePath()).absoluteFilePath();
         QVariantMap item;
         item.insert(QStringLiteral("path"), file.absoluteFilePath());
-        item.insert(QStringLiteral("fileName"), file.fileName());
-        item.insert(QStringLiteral("title"), locale.toString(started.isValid() ? started : file.lastModified(),
-                                                             QLocale::ShortFormat));
-        item.insert(QStringLiteral("details"), QStringLiteral("%1 · %2").arg(connection.replace(QLatin1Char('-'), QLatin1Char(' ')),
-                                                                             locale.formattedDataSize(file.size())));
+        const QString name = recordingnames::name(settings, file.fileName());
+        const QString date = locale.toString(started.isValid() ? started : file.lastModified(), QLocale::ShortFormat);
+        QStringList details{connection.replace(QLatin1Char('-'), QLatin1Char(' ')), locale.formattedDataSize(file.size())};
+        if (!name.isEmpty())
+            details.prepend(date);
+        item.insert(QStringLiteral("exportName"), recordingnames::exportFileName(file.fileName(), name));
+        item.insert(QStringLiteral("name"), name);
+        item.insert(QStringLiteral("date"), date);
+        item.insert(QStringLiteral("title"), name.isEmpty() ? date : name);
+        item.insert(QStringLiteral("details"), details.join(QStringLiteral(" · ")));
         item.insert(QStringLiteral("current"), current);
         m_recordings << item;
     }
@@ -2315,7 +2326,17 @@ void ObdSession::deleteRecording(const QString &path)
     // Only files in the recordings folder.
     if (QFileInfo(path).absolutePath() != QFileInfo(Recorder::defaultDirectory()).absoluteFilePath())
         return;
-    QFile::remove(path);
+    if (QFile::remove(path)) {
+        QSettings settings;
+        recordingnames::setName(settings, QFileInfo(path).fileName(), {});
+    }
+    refreshRecordings();
+}
+
+void ObdSession::renameRecording(const QString &path, const QString &name)
+{
+    QSettings settings;
+    recordingnames::setName(settings, QFileInfo(path).fileName(), name);
     refreshRecordings();
 }
 

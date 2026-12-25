@@ -4,10 +4,12 @@
 #include "gps.h"
 #include "obd/pids.h"
 #include "recording.h"
+#include "recordingnames.h"
 #include "sensorseries.h"
 
 #include <QCoreApplication>
 #include <QFile>
+#include <QFileInfo>
 #include <QLocale>
 #include <QPointer>
 #include <QSettings>
@@ -61,7 +63,8 @@ void RecordingViewer::load()
     m_summary.clear();
     m_loaded = false;
     m_error.clear();
-    m_title.clear();
+    m_name = recordingnames::name(QSettings(), QFileInfo(m_path).fileName());
+    m_date.clear();
 
     QFile file(m_path);
     if (!file.open(QIODevice::ReadOnly)) {
@@ -80,7 +83,7 @@ void RecordingViewer::load()
     m_startTime = data->firstTime;
     m_endTime = data->lastTime;
     if (data->start.isValid())
-        m_title = QLocale().toString(data->start.addMSecs(qint64(data->firstTime * 1000)), QLocale::ShortFormat);
+        m_date = QLocale().toString(data->start.addMSecs(qint64(data->firstTime * 1000)), QLocale::ShortFormat);
 
     int index = 0;
     for (const recording::Column &column : data->columns) {

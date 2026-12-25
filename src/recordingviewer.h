@@ -21,6 +21,7 @@ class RecordingViewer : public QObject
     Q_PROPERTY(bool loaded READ loaded NOTIFY loadedChanged)
     Q_PROPERTY(QString error READ error NOTIFY loadedChanged)
     Q_PROPERTY(QString title READ title NOTIFY loadedChanged)
+    Q_PROPERTY(QString date READ date NOTIFY loadedChanged)
     Q_PROPERTY(QList<QObject *> series READ series NOTIFY loadedChanged)
     Q_PROPERTY(double startTime READ startTime NOTIFY loadedChanged)
     Q_PROPERTY(double endTime READ endTime NOTIFY loadedChanged)
@@ -33,7 +34,9 @@ public:
     void setPath(const QString &path);
     bool loaded() const { return m_loaded; }
     QString error() const { return m_error; }
-    QString title() const { return m_title; }
+    // The name the user gave the recording, else its date.
+    QString title() const { return m_name.isEmpty() ? m_date : m_name; }
+    QString date() const { return m_date; }
     QList<QObject *> series() const { return m_series; }
     double startTime() const { return m_startTime; }
     double endTime() const { return m_endTime; }
@@ -50,7 +53,8 @@ private:
     QString m_path;
     bool m_loaded = false;
     QString m_error;
-    QString m_title;
+    QString m_name;
+    QString m_date;
     QList<QObject *> m_series;
     double m_startTime = 0;
     double m_endTime = 0;
