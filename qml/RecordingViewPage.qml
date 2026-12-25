@@ -80,10 +80,12 @@ Page {
                             required property var modelData
                             Layout.fillWidth: true
                             Layout.preferredWidth: 1
+                            Layout.alignment: Qt.AlignBottom // the values in line
                             spacing: 0
                             Label {
                                 Layout.fillWidth: true
-                                elide: Text.ElideRight
+                                // Whole: "(car)" or "(GPS)" comes at the end.
+                                wrapMode: Text.Wrap
                                 font.pixelSize: 12
                                 opacity: 0.7
                                 text: tile.modelData.label
